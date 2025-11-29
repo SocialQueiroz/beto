@@ -9,8 +9,14 @@ export async function renderDashboard() {
   
   container.innerHTML = `
     <div class="animate-fade-in">
-      <div class="flex justify-between items-center mb-6">
-        <h2 class="text-3xl font-bold text-white">Pipeline de Vendas</h2>
+      <div class="page-header">
+        <div class="page-title-wrapper">
+          <h2 class="page-title">
+            <i data-lucide="layout-dashboard"></i>
+            Dashboard
+          </h2>
+          <p class="page-subtitle">Visão geral do seu pipeline de vendas</p>
+        </div>
       </div>
       
       <div id="kanban-container">

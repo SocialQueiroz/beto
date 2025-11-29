@@ -37,6 +37,44 @@ export async function renderLeadsList() {
         </div>
       </div>
 
+      <!-- Filtros Avançados -->
+      <div class="filters-bar glass-card">
+        <div class="filter-group">
+          <label>Status:</label>
+          <select id="filter-status" class="filter-select">
+            <option value="">Todos</option>
+            <option value="NÃO CONTATADO">Não Contatado</option>
+            <option value="CONTATADO">Contatado</option>
+            <option value="EM NEGOCIAÇÃO">Em Negociação</option>
+            <option value="Fechado">Fechado</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Temperatura:</label>
+          <select id="filter-temperature" class="filter-select">
+            <option value="">Todas</option>
+            <option value="HOT">🔴 Quente</option>
+            <option value="WARM">🟠 Morno</option>
+            <option value="COLD">🔵 Frio</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label>Dono:</label>
+          <select id="filter-owner" class="filter-select">
+            <option value="">Todos</option>
+            <option value="mine">Meus Leads</option>
+            <option value="unassigned">Sem Dono</option>
+          </select>
+        </div>
+
+        <button class="btn-secondary btn-sm" id="clear-filters">
+          <i data-lucide="x"></i>
+          Limpar Filtros
+        </button>
+      </div>
+
       <div id="leads-container">
         <div class="loader-container">
           <div class="spinner"></div>
@@ -159,10 +197,10 @@ function renderLeadRow(lead) {
   const displayId = lead.mtc_id.replace(/^(mtc|MTC)-?/i, '');
   
   // Encontrar o dono do lead
-  const owner = lead.assigned_to ? teamMembers.find(m => m.id === lead.assigned_to) : null;
+  const owner = lead.assigned_to ? teamMembers.find(m => m.id == lead.assigned_to) : null;
   const currentUser = AuthService.getCurrentUser();
-  const isOwnedByMe = owner && owner.id === currentUser.id;
-  const canClaim = !owner; // Pode reivindicar se não tiver dono
+  const isOwnedByMe = owner && owner.id == currentUser.id;
+  const canClaim = !lead.assigned_to; // Pode reivindicar se não tiver dono
 
   return `
     <tr class="${isExpanded ? 'expanded' : ''}" data-lead-id="${lead.id}">
@@ -212,8 +250,12 @@ function renderLeadRow(lead) {
       <td>
         <div class="action-buttons">
           ${canClaim ? `
-            <button class="action-btn claim-btn" data-lead-id="${lead.id}" title="Reivindicar Lead">
+            <button class="action-btn claim-btn" data-lead-id="${lead.id}" title="Pegar Lead">
               <i data-lucide="hand"></i>
+            </button>
+          ` : isOwnedByMe ? `
+            <button class="action-btn release-btn" data-lead-id="${lead.id}" title="Soltar Lead">
+              <i data-lucide="hand-metal"></i>
             </button>
           ` : ''}
           <button class="action-btn whatsapp-btn" data-lead-id="${lead.id}" data-phone="${lead.phone}" data-name="${lead.title}" data-mtc="${lead.mtc_id}" title="WhatsApp">
@@ -376,12 +418,21 @@ function attachRowEvents() {
     });
   });
 
-  // Claim buttons (Reivindicar lead)
+  // Claim buttons (Pegar lead)
   document.querySelectorAll('.claim-btn').forEach(btn => {
     btn.addEventListener('click', async (e) => {
       e.stopPropagation();
       const leadId = btn.dataset.leadId;
       await claimLead(leadId);
+    });
+  });
+
+  // Release buttons (Soltar lead)
+  document.querySelectorAll('.release-btn').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const leadId = btn.dataset.leadId;
+      await releaseLead(leadId);
     });
   });
 
@@ -413,15 +464,70 @@ async function saveNotes(id, notes) {
 
 function initSearchAndFilters() {
   const searchInput = document.getElementById('search-input');
+  const filterStatus = document.getElementById('filter-status');
+  const filterTemperature = document.getElementById('filter-temperature');
+  const filterOwner = document.getElementById('filter-owner');
+  const clearFiltersBtn = document.getElementById('clear-filters');
+
+  // Função para aplicar todos os filtros
+  const applyFilters = () => {
+    const searchTerm = searchInput.value.toLowerCase();
+    const statusFilter = filterStatus.value;
+    const temperatureFilter = filterTemperature.value;
+    const ownerFilter = filterOwner.value;
+    const currentUser = AuthService.getCurrentUser();
+
+    filteredLeads = allLeads.filter(lead => {
+      // Filtro de busca
+      const matchesSearch = !searchTerm || 
+        lead.title.toLowerCase().includes(searchTerm) || 
+        lead.mtc_id.toLowerCase().includes(searchTerm) ||
+        (lead.city && lead.city.toLowerCase().includes(searchTerm));
+
+      // Filtro de status
+      const matchesStatus = !statusFilter || lead.status_contato === statusFilter;
+
+      // Filtro de temperatura
+      const matchesTemperature = !temperatureFilter || lead.temperatura_lead === temperatureFilter;
+
+      // Filtro de dono
+      let matchesOwner = true;
+      if (ownerFilter === 'mine') {
+        matchesOwner = lead.assigned_to == currentUser.id;
+      } else if (ownerFilter === 'unassigned') {
+        matchesOwner = !lead.assigned_to;
+      }
+
+      return matchesSearch && matchesStatus && matchesTemperature && matchesOwner;
+    });
+
+    renderTable();
+  };
+
+  // Event listeners
   if (searchInput) {
-    searchInput.addEventListener('input', (e) => {
-      const term = e.target.value.toLowerCase();
-      filteredLeads = allLeads.filter(lead => 
-        lead.title.toLowerCase().includes(term) || 
-        lead.mtc_id.toLowerCase().includes(term) ||
-        (lead.city && lead.city.toLowerCase().includes(term))
-      );
-      renderTable();
+    searchInput.addEventListener('input', applyFilters);
+  }
+
+  if (filterStatus) {
+    filterStatus.addEventListener('change', applyFilters);
+  }
+
+  if (filterTemperature) {
+    filterTemperature.addEventListener('change', applyFilters);
+  }
+
+  if (filterOwner) {
+    filterOwner.addEventListener('change', applyFilters);
+  }
+
+  if (clearFiltersBtn) {
+    clearFiltersBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      filterStatus.value = '';
+      filterTemperature.value = '';
+      filterOwner.value = '';
+      applyFilters();
     });
   }
 }
@@ -443,6 +549,26 @@ async function claimLead(leadId) {
   } catch (error) {
     console.error('Error claiming lead:', error);
     alert('❌ Erro ao reivindicar lead');
+  }
+}
+
+// Soltar lead (desvincular)
+async function releaseLead(leadId) {
+  if (!confirm('Deseja realmente soltar este lead? Ele ficará disponível para outros membros da equipe.')) return;
+  
+  try {
+    const { error } = await supabase
+      .from('leads_pipeline')
+      .update({ assigned_to: null })
+      .eq('id', leadId);
+    
+    if (error) throw error;
+    
+    alert(`✅ Lead solto com sucesso! Agora ele está disponível para a equipe.`);
+    await loadLeads(); // Recarregar para atualizar a visualização
+  } catch (error) {
+    console.error('Error releasing lead:', error);
+    alert('❌ Erro ao soltar lead');
   }
 }
 

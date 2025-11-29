@@ -9,9 +9,15 @@ export async function renderContracts() {
   
   container.innerHTML = `
     <div class="animate-fade-in contracts-page">
-      <div class="contracts-header">
-        <h2 class="contracts-title">Gestão de Contratos</h2>
-        <div class="header-actions">
+      <div class="page-header">
+        <div class="page-title-wrapper">
+          <h2 class="page-title">
+            <i data-lucide="file-text"></i>
+            Gestão de Contratos
+          </h2>
+          <p class="page-subtitle">Crie, gerencie e acompanhe contratos de clientes</p>
+        </div>
+        <div class="page-actions">
           <button class="btn-secondary" id="manage-templates-btn">
             <i data-lucide="file-code"></i>
             Modelos

@@ -6,9 +6,14 @@ export async function renderSettings() {
   
   container.innerHTML = `
     <div class="animate-fade-in settings-page">
-      <div class="settings-header">
-        <h2>⚙️ Configurações</h2>
-        <p>Gerencie usuários, tags, e importe dados para o sistema</p>
+      <div class="page-header">
+        <div class="page-title-wrapper">
+          <h2 class="page-title">
+            <i data-lucide="settings"></i>
+            Configurações
+          </h2>
+          <p class="page-subtitle">Gerencie usuários, tags e importe dados para o sistema</p>
+        </div>
       </div>
 
       <div class="settings-sections">
@@ -116,6 +121,12 @@ async function loadProfile() {
           <i data-lucide="camera"></i>
           Alterar Foto
         </button>
+        ${currentUser.avatar_url ? `
+          <button class="btn-secondary btn-sm btn-danger-outline" onclick="removeProfilePhoto()">
+            <i data-lucide="trash-2"></i>
+            Remover Foto
+          </button>
+        ` : ''}
         <input type="file" id="avatar-upload" accept="image/*" style="display: none;">
       </div>
       
@@ -630,4 +641,30 @@ window.openChangePasswordModal = () => {
       alert('❌ Erro ao alterar senha: ' + error.message);
     }
   });
+};
+
+// Remover foto de perfil
+window.removeProfilePhoto = async () => {
+  if (!confirm('Deseja realmente remover sua foto de perfil?')) return;
+  
+  const currentUser = AuthService.getCurrentUser();
+  
+  try {
+    const { error } = await supabase
+      .from('team_members')
+      .update({ avatar_url: null })
+      .eq('id', currentUser.id);
+    
+    if (error) throw error;
+    
+    // Atualizar localStorage
+    currentUser.avatar_url = null;
+    AuthService.setCurrentUser(currentUser);
+    
+    alert('✅ Foto removida com sucesso!');
+    loadProfile();
+  } catch (error) {
+    console.error('Error removing photo:', error);
+    alert('❌ Erro ao remover foto');
+  }
 };

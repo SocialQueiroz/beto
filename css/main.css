@@ -370,3 +370,15 @@ button {
   font-weight: 700;
   color: var(--accent-primary);
 }
+
+/* Danger Outline Button */
+.btn-danger-outline {
+  background: rgba(239, 68, 68, 0.1) !important;
+  border: 1px solid rgba(239, 68, 68, 0.3) !important;
+  color: #ef4444 !important;
+}
+
+.btn-danger-outline:hover {
+  background: rgba(239, 68, 68, 0.2) !important;
+  border-color: #ef4444 !important;
+}
