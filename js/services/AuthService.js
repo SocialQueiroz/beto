@@ -29,9 +29,24 @@ export const AuthService = {
 
     const user = users[0];
 
-    // Verificar senha (por enquanto, comparação simples - você pode adicionar bcrypt no backend)
-    // Como não temos backend, vamos aceitar a senha padrão "123456789"
-    if (password !== '123456789' && !user.password_verified) {
+    // Lógica de Verificação de Senha
+    let isValid = false;
+
+    if (user.must_change_password) {
+      // Se precisa trocar senha, aceita APENAS a senha padrão
+      if (password === '123456789') {
+        isValid = true;
+      }
+    } else {
+      // Se já trocou, compara com a senha salva no banco (que estará em texto plano neste MVP)
+      // Nota: O hash inicial do banco é bcrypt, mas ao trocar salvamos em texto plano por não ter backend Node.js aqui.
+      // Então se a senha for igual ao "hash" (nova senha), está ok.
+      if (password === user.password_hash) {
+        isValid = true;
+      }
+    }
+
+    if (!isValid) {
       throw new Error('Senha incorreta');
     }
 
@@ -62,13 +77,12 @@ export const AuthService = {
 
   // Trocar senha
   async changePassword(userId, newPassword) {
-    // Hash da senha (por simplicidade, vamos salvar direto - ideal seria usar bcrypt)
+    // Salva a nova senha diretamente no campo password_hash
     const { error } = await supabase
       .from('team_members')
       .update({ 
-        password_hash: newPassword, // Em produção, usar bcrypt aqui
-        must_change_password: false,
-        password_verified: true
+        password_hash: newPassword, 
+        must_change_password: false
       })
       .eq('id', userId);
 
