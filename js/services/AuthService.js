@@ -78,15 +78,24 @@ export const AuthService = {
   // Trocar senha
   async changePassword(userId, newPassword) {
     // Salva a nova senha diretamente no campo password_hash
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('team_members')
       .update({ 
         password_hash: newPassword, 
         must_change_password: false
       })
-      .eq('id', userId);
+      .eq('id', userId)
+      .select()
+      .single();
 
-    if (error) throw new Error('Erro ao alterar senha');
+    if (error) throw new Error('Erro ao alterar senha: ' + error.message);
+    
+    // Atualizar localStorage com os novos dados
+    if (data) {
+      this.setCurrentUser(data);
+    }
+    
+    return data;
   },
 
   // Criar novo usuário (apenas email)

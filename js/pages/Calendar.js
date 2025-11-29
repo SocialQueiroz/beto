@@ -9,12 +9,20 @@ export async function renderCalendar() {
   
   container.innerHTML = `
     <div class="animate-fade-in calendar-page">
-      <div class="calendar-header">
-        <h2 class="calendar-title">Agenda</h2>
-        <button class="btn btn-primary" id="new-meeting-btn">
-          <i data-lucide="plus"></i>
-          Nova Reunião
-        </button>
+      <div class="page-header">
+        <div class="page-title-wrapper">
+          <h2 class="page-title">
+            <i data-lucide="check-square"></i>
+            Tarefas Operacionais
+          </h2>
+          <p class="page-subtitle">Gerencie sua agenda e compromissos</p>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-primary" id="new-meeting-btn">
+            <i data-lucide="plus"></i>
+            Nova Tarefa
+          </button>
+        </div>
       </div>
 
       <div class="calendar-layout">

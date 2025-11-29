@@ -15,7 +15,7 @@ export async function renderLogin() {
         <div class="login-left">
           <div class="brand-header">
             <img src="src/assets/beto_icon.png" alt="Beto Logo" class="login-logo-img" style="width: 48px; height: 48px; object-fit: contain;">
-            <h1>Beto CRM</h1>
+            <h1>Beto</h1>
           </div>
           <div class="login-welcome">
             <h2>Bem-vindo de volta</h2>

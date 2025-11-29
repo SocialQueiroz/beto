@@ -1,18 +1,26 @@
 import { supabase } from '../lib/supabase.js';
 import { WhatsAppService } from '../services/WhatsAppService.js';
+import { AuthService } from '../services/AuthService.js';
 
 let allLeads = [];
 let filteredLeads = [];
 let expandedRows = new Set();
+let teamMembers = []; // Para exibir nomes dos donos dos leads
 
 export async function renderLeadsList() {
   const container = document.getElementById('page-container');
   
   container.innerHTML = `
     <div class="animate-fade-in">
-      <div class="leads-header">
-        <h2 class="leads-title">Meus Leads</h2>
-        <div class="leads-actions">
+      <div class="page-header">
+        <div class="page-title-wrapper">
+          <h2 class="page-title">
+            <i data-lucide="users"></i>
+            Meus Leads
+          </h2>
+          <p class="page-subtitle">Gerencie e acompanhe seus leads em tempo real</p>
+        </div>
+        <div class="page-actions">
           <div class="search-box">
             <i class="search-icon" data-lucide="search"></i>
             <input 
@@ -23,7 +31,7 @@ export async function renderLeadsList() {
             />
           </div>
           <button class="btn btn-primary" id="import-btn">
-            <i data-lucide="upload" style="width: 16px; height: 16px;"></i>
+            <i data-lucide="upload"></i>
             Importar CSV
           </button>
         </div>
@@ -45,18 +53,26 @@ export async function renderLeadsList() {
 
 async function loadLeads() {
   try {
-    const { data, error } = await supabase
-      .from('leads_pipeline')
-      .select('*')
-      .order('data_cadastro', { ascending: false });
+    // Carregar leads e membros da equipe em paralelo
+    const [leadsResult, membersResult] = await Promise.all([
+      supabase
+        .from('leads_pipeline')
+        .select('*')
+        .order('data_cadastro', { ascending: false }),
+      supabase
+        .from('team_members')
+        .select('id, full_name, email')
+    ]);
     
-    if (error) throw error;
+    if (leadsResult.error) throw leadsResult.error;
+    if (membersResult.error) throw membersResult.error;
     
-    allLeads = data || [];
+    allLeads = leadsResult.data || [];
+    teamMembers = membersResult.data || [];
     filteredLeads = [...allLeads];
     renderTable();
   } catch (error) {
-    console.error('Error fetching leads:', error);
+    console.error('Error fetching data:', error);
     document.getElementById('leads-container').innerHTML = `
       <div class="glass-card p-8 text-center">
         <p class="text-danger">Erro ao carregar leads. Verifique a conexão.</p>
@@ -140,8 +156,13 @@ function renderLeadRow(lead) {
   const isExpanded = expandedRows.has(lead.id);
   const initials = lead.title.substring(0, 2).toUpperCase();
   const statusClass = lead.status_contato.toLowerCase().replace(/\s+/g, '-');
-  // Remove mtc-, MTC-, mtc, MTC (case insensitive)
   const displayId = lead.mtc_id.replace(/^(mtc|MTC)-?/i, '');
+  
+  // Encontrar o dono do lead
+  const owner = lead.assigned_to ? teamMembers.find(m => m.id === lead.assigned_to) : null;
+  const currentUser = AuthService.getCurrentUser();
+  const isOwnedByMe = owner && owner.id === currentUser.id;
+  const canClaim = !owner; // Pode reivindicar se não tiver dono
 
   return `
     <tr class="${isExpanded ? 'expanded' : ''}" data-lead-id="${lead.id}">
@@ -160,6 +181,12 @@ function renderLeadRow(lead) {
               <i data-lucide="map-pin"></i>
               ${lead.city || 'Sem localização'}
             </p>
+            ${owner ? `
+              <span class="owner-tag ${isOwnedByMe ? 'owned-by-me' : ''}">
+                <i data-lucide="user"></i>
+                ${owner.full_name || owner.email.split('@')[0]}
+              </span>
+            ` : ''}
           </div>
         </div>
       </td>
@@ -184,6 +211,11 @@ function renderLeadRow(lead) {
       <td>${lead.phone || '-'}</td>
       <td>
         <div class="action-buttons">
+          ${canClaim ? `
+            <button class="action-btn claim-btn" data-lead-id="${lead.id}" title="Reivindicar Lead">
+              <i data-lucide="hand"></i>
+            </button>
+          ` : ''}
           <button class="action-btn whatsapp-btn" data-lead-id="${lead.id}" data-phone="${lead.phone}" data-name="${lead.title}" data-mtc="${lead.mtc_id}" title="WhatsApp">
             <i data-lucide="message-circle"></i>
           </button>
@@ -344,6 +376,15 @@ function attachRowEvents() {
     });
   });
 
+  // Claim buttons (Reivindicar lead)
+  document.querySelectorAll('.claim-btn').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const leadId = btn.dataset.leadId;
+      await claimLead(leadId);
+    });
+  });
+
   // Import button
   document.getElementById('import-btn')?.addEventListener('click', () => {
     window.location.hash = '#/import';
@@ -383,4 +424,126 @@ function initSearchAndFilters() {
       renderTable();
     });
   }
+}
+
+// Reivindicar lead
+async function claimLead(leadId) {
+  const currentUser = AuthService.getCurrentUser();
+  
+  try {
+    const { error } = await supabase
+      .from('leads_pipeline')
+      .update({ assigned_to: currentUser.id })
+      .eq('id', leadId);
+    
+    if (error) throw error;
+    
+    alert(`✅ Lead reivindicado com sucesso! Agora você é responsável por este lead.`);
+    await loadLeads(); // Recarregar para atualizar a visualização
+  } catch (error) {
+    console.error('Error claiming lead:', error);
+    alert('❌ Erro ao reivindicar lead');
+  }
+}
+
+// Modal de edição de lead
+function openEditModal(leadId) {
+  const lead = allLeads.find(l => l.id === leadId);
+  if (!lead) return;
+  
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.style.display = 'flex';
+  
+  modal.innerHTML = `
+    <div class="modal-content glass-card" style="max-width: 600px;">
+      <div class="modal-header">
+        <h3>Editar Lead: ${lead.title}</h3>
+        <button class="modal-close" onclick="this.closest('.modal').remove()">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <form id="edit-lead-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Nome do Lead</label>
+            <input type="text" id="edit-title" value="${lead.title}" required>
+          </div>
+          
+          <div class="form-group">
+            <label>Cidade</label>
+            <input type="text" id="edit-city" value="${lead.city || ''}" placeholder="Ex: São Paulo">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Telefone</label>
+            <input type="tel" id="edit-phone" value="${lead.phone || ''}" placeholder="(11) 99999-9999">
+          </div>
+          
+          <div class="form-group">
+            <label>Status</label>
+            <select id="edit-status">
+              <option value="NÃO CONTATADO" ${lead.status_contato === 'NÃO CONTATADO' ? 'selected' : ''}>Não Contatado</option>
+              <option value="CONTATADO" ${lead.status_contato === 'CONTATADO' ? 'selected' : ''}>Contatado</option>
+              <option value="EM NEGOCIAÇÃO" ${lead.status_contato === 'EM NEGOCIAÇÃO' ? 'selected' : ''}>Em Negociação</option>
+              <option value="Fechado" ${lead.status_contato === 'Fechado' ? 'selected' : ''}>Fechado</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Temperatura</label>
+            <select id="edit-temperature">
+              <option value="COLD" ${lead.temperatura_lead === 'COLD' ? 'selected' : ''}>🔵 Frio</option>
+              <option value="WARM" ${lead.temperatura_lead === 'WARM' ? 'selected' : ''}>🟠 Morno</option>
+              <option value="HOT" ${lead.temperatura_lead === 'HOT' ? 'selected' : ''}>🔴 Quente</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label>Score de Fechamento (0-10)</label>
+            <input type="number" id="edit-score" value="${lead.score_fechamento || 0}" min="0" max="10">
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary btn-block">Salvar Alterações</button>
+      </form>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+  lucide.createIcons();
+
+  document.getElementById('edit-lead-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const updates = {
+      title: document.getElementById('edit-title').value,
+      city: document.getElementById('edit-city').value,
+      phone: document.getElementById('edit-phone').value,
+      status_contato: document.getElementById('edit-status').value,
+      temperatura_lead: document.getElementById('edit-temperature').value,
+      score_fechamento: parseInt(document.getElementById('edit-score').value)
+    };
+
+    try {
+      const { error } = await supabase
+        .from('leads_pipeline')
+        .update(updates)
+        .eq('id', leadId);
+
+      if (error) throw error;
+
+      alert('✅ Lead atualizado com sucesso!');
+      modal.remove();
+      await loadLeads();
+    } catch (error) {
+      console.error('Error updating lead:', error);
+      alert('❌ Erro ao atualizar lead');
+    }
+  });
 }

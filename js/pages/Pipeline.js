@@ -10,16 +10,24 @@ export async function renderPipeline() {
   
   container.innerHTML = `
     <div class="animate-fade-in pipeline-page">
-      <div class="pipeline-header">
-        <h2 class="pipeline-title">Pipeline de Vendas</h2>
-        <div class="pipeline-stats">
-          <div class="stat-item">
-            <span class="stat-label">Total em Negociação</span>
-            <span class="stat-value" id="total-value">R$ 0,00</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">Leads no Funil</span>
-            <span class="stat-value" id="total-leads">0</span>
+      <div class="page-header">
+        <div class="page-title-wrapper">
+          <h2 class="page-title">
+            <i data-lucide="kanban"></i>
+            Pipeline de Vendas
+          </h2>
+          <p class="page-subtitle">Visualize e gerencie o fluxo de negociações</p>
+        </div>
+        <div class="page-actions">
+          <div class="pipeline-stats-mini">
+            <div class="stat-badge">
+              <span class="label">Total:</span>
+              <span class="value" id="total-value">R$ 0,00</span>
+            </div>
+            <div class="stat-badge">
+              <span class="label">Leads:</span>
+              <span class="value" id="total-leads">0</span>
+            </div>
           </div>
         </div>
       </div>

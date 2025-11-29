@@ -9,5 +9,10 @@ export const CONFIG = {
     apiKey: '12346789098765422222345678876543',
     baseUrl: 'https://n8n-evolution.jysluy.easypanel.host',
     instanceName: 'eea22691-b278-4bb9-bdd4-c97182560769', // ID real da instância
+  },
+  grok: {
+    apiKey: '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',
+    baseUrl: 'https://api.x.ai/v1/chat/completions',
+    model: 'grok-beta'
   }
 };

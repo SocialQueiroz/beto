@@ -8,48 +8,166 @@ export async function renderSettings() {
     <div class="animate-fade-in settings-page">
       <div class="settings-header">
         <h2>⚙️ Configurações</h2>
-        <p>Gerencie usuários, tags e preferências do sistema</p>
+        <p>Gerencie usuários, tags, e importe dados para o sistema</p>
       </div>
 
-      <div class="settings-tabs">
-        <button class="tab-btn active" data-tab="users">
-          <i data-lucide="users"></i>
-          Usuários
-        </button>
-        <button class="tab-btn" data-tab="tags">
-          <i data-lucide="tag"></i>
-          Tags
-        </button>
-      </div>
+      <div class="settings-sections">
+        <!-- Seção: Meu Perfil -->
+        <div class="settings-section" id="profile-section">
+          <div class="section-header">
+            <div>
+              <h3>👤 Meu Perfil</h3>
+              <p class="section-subtitle">Configure suas informações pessoais e preferências</p>
+            </div>
+          </div>
+          <div id="profile-content" class="profile-content">
+            <div class="loader-container"><div class="spinner"></div></div>
+          </div>
+        </div>
 
-      <div id="settings-content" class="settings-content">
-        <!-- Conteúdo será carregado aqui -->
+        <!-- Seção: Import CSV -->
+        <div class="settings-section" id="import-section">
+          <div class="section-header">
+            <div>
+              <h3>📥 Importação de Leads (CSV)</h3>
+              <p class="section-subtitle">Faça upload de um arquivo CSV para adicionar leads em massa</p>
+            </div>
+          </div>
+          <div class="import-zone">
+            <input type="file" id="csv-file-input" accept=".csv" style="display: none;">
+            <button class="btn-upload" onclick="document.getElementById('csv-file-input').click()">
+              <i data-lucide="upload"></i>
+              Selecionar Arquivo CSV
+            </button>
+            <p class="import-hint">Formato esperado: nome, telefone, cidade, email, etc.</p>
+            <div id="import-preview" style="display: none;"></div>
+          </div>
+        </div>
+
+        <!-- Seção: Usuários -->
+        <div class="settings-section" id="users-section">
+          <div class="section-header">
+            <div>
+              <h3>👥 Membros da Equipe</h3>
+              <p class="section-subtitle">Gerencie os membros que têm acesso ao sistema</p>
+            </div>
+            <button class="btn-primary" onclick="openNewUserModal()">
+              <i data-lucide="user-plus"></i>
+              Adicionar Usuário
+            </button>
+          </div>
+          <div id="users-list" class="users-grid">
+            <div class="loader-container"><div class="spinner"></div></div>
+          </div>
+        </div>
+
+        <!-- Seção: Tags -->
+        <div class="settings-section" id="tags-section">
+          <div class="section-header">
+            <div>
+              <h3>🏷️ Tags de Leads</h3>
+              <p class="section-subtitle">Categorize seus leads por tipo de cliente</p>
+            </div>
+            <button class="btn-primary" onclick="openNewTagModal()">
+              <i data-lucide="plus-circle"></i>
+              Nova Tag
+            </button>
+          </div>
+          <div id="tags-list" class="tags-list">
+            <div class="loader-container"><div class="spinner"></div></div>
+          </div>
+        </div>
       </div>
     </div>
   `;
 
   lucide.createIcons();
-  initTabs();
-  showUsersTab();
+  loadProfile();
+  loadUsers();
+  loadTags();
+  initCSVImport();
 }
 
-function initTabs() {
-  document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+// Carregar perfil do usuário logado
+async function loadProfile() {
+  const container = document.getElementById('profile-content');
+  const currentUser = AuthService.getCurrentUser();
+  
+  if (!currentUser) {
+    container.innerHTML = '<p class="error-state">Erro: usuário não autenticado</p>';
+    return;
+  }
 
-      const tab = btn.dataset.tab;
-      if (tab === 'users') showUsersTab();
-      if (tab === 'tags') showTagsTab();
-    });
-  });
+  const initials = (currentUser.full_name || currentUser.email).substring(0, 2).toUpperCase();
+  const roleLabels = {
+    'admin': 'Administrador',
+    'manager': 'Gerente',
+    'member': 'Membro'
+  };
+
+  container.innerHTML = `
+    <div class="profile-card">
+      <div class="profile-avatar-section">
+        ${currentUser.avatar_url 
+          ? `<img src="${currentUser.avatar_url}" class="profile-avatar" id="current-avatar">` 
+          : `<div class="profile-avatar-placeholder" id="current-avatar">${initials}</div>`
+        }
+        <button class="btn-secondary btn-sm" onclick="document.getElementById('avatar-upload').click()">
+          <i data-lucide="camera"></i>
+          Alterar Foto
+        </button>
+        <input type="file" id="avatar-upload" accept="image/*" style="display: none;">
+      </div>
+      
+      <div class="profile-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Nome Completo</label>
+            <input type="text" id="profile-name" value="${currentUser.full_name || ''}" placeholder="Seu nome completo">
+          </div>
+          
+          <div class="form-group">
+            <label>E-mail</label>
+            <input type="email" value="${currentUser.email}" disabled>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Cargo</label>
+            <input type="text" value="${roleLabels[currentUser.role] || currentUser.role}" disabled>
+          </div>
+          
+          <div class="form-group">
+            <label>Status</label>
+            <div class="status-badge ${currentUser.is_online ? 'online' : 'offline'}">
+              ${currentUser.is_online ? '🟢 Online' : '⚫ Offline'}
+            </div>
+          </div>
+        </div>
+
+        <div class="profile-actions">
+          <button class="btn-primary" onclick="saveProfile()">
+            <i data-lucide="save"></i>
+            Salvar Alterações
+          </button>
+          <button class="btn-secondary" onclick="openChangePasswordModal()">
+            <i data-lucide="lock"></i>
+            Alterar Senha
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  lucide.createIcons();
+  initAvatarUpload();
 }
 
-async function showUsersTab() {
-  const content = document.getElementById('settings-content');
-  content.innerHTML = '<div class="loader-container"><div class="spinner"></div></div>';
-
+// Carregar usuários
+async function loadUsers() {
+  const container = document.getElementById('users-list');
+  
   try {
     const { data: users, error } = await supabase
       .from('team_members')
@@ -58,25 +176,10 @@ async function showUsersTab() {
 
     if (error) throw error;
 
-    content.innerHTML = `
-      <div class="settings-section">
-        <div class="section-header">
-          <h3>Membros da Equipe</h3>
-          <button class="btn-primary" onclick="openNewUserModal()">
-            <i data-lucide="user-plus"></i>
-            Adicionar Usuário
-          </button>
-        </div>
-
-        <div class="users-grid">
-          ${users.map(user => renderUserCard(user)).join('')}
-        </div>
-      </div>
-    `;
-
+    container.innerHTML = users.map(user => renderUserCard(user)).join('');
     lucide.createIcons();
   } catch (error) {
-    content.innerHTML = `<div class="error-state">Erro ao carregar usuários</div>`;
+    container.innerHTML = `<div class="error-state">Erro ao carregar usuários</div>`;
   }
 }
 
@@ -110,10 +213,10 @@ function renderUserCard(user) {
   `;
 }
 
-async function showTagsTab() {
-  const content = document.getElementById('settings-content');
-  content.innerHTML = '<div class="loader-container"><div class="spinner"></div></div>';
-
+// Carregar tags
+async function loadTags() {
+  const container = document.getElementById('tags-list');
+  
   try {
     const { data: tags, error } = await supabase
       .from('tags')
@@ -122,25 +225,10 @@ async function showTagsTab() {
 
     if (error) throw error;
 
-    content.innerHTML = `
-      <div class="settings-section">
-        <div class="section-header">
-          <h3>Tags de Leads</h3>
-          <button class="btn-primary" onclick="openNewTagModal()">
-            <i data-lucide="plus-circle"></i>
-            Nova Tag
-          </button>
-        </div>
-
-        <div class="tags-list">
-          ${tags.map(tag => renderTagItem(tag)).join('')}
-        </div>
-      </div>
-    `;
-
+    container.innerHTML = tags.map(tag => renderTagItem(tag)).join('');
     lucide.createIcons();
   } catch (error) {
-    content.innerHTML = `<div class="error-state">Erro ao carregar tags</div>`;
+    container.innerHTML = `<div class="error-state">Erro ao carregar tags</div>`;
   }
 }
 
@@ -156,7 +244,88 @@ function renderTagItem(tag) {
   `;
 }
 
-// Funções globais
+// Import CSV
+function initCSVImport() {
+  const fileInput = document.getElementById('csv-file-input');
+  
+  fileInput.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const preview = document.getElementById('import-preview');
+    preview.style.display = 'block';
+    preview.innerHTML = '<div class="loader-container"><div class="spinner"></div><p>Processando CSV...</p></div>';
+
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: async (results) => {
+        const data = results.data;
+        preview.innerHTML = `
+          <div class="import-summary">
+            <h4>✅ ${data.length} leads encontrados</h4>
+            <p>Selecione uma tag para aplicar a todos os leads:</p>
+            <select id="import-tag-select">
+              <option value="">Sem tag</option>
+            </select>
+            <button class="btn-primary" onclick="confirmImport(${JSON.stringify(data).replace(/"/g, '&quot;')})">
+              Importar Agora
+            </button>
+          </div>
+        `;
+
+        // Load tags for selection
+        const { data: tags } = await supabase.from('tags').select('*');
+        const tagSelect = document.getElementById('import-tag-select');
+        tags.forEach(tag => {
+          const option = document.createElement('option');
+          option.value = tag.id;
+          option.textContent = tag.name;
+          tagSelect.appendChild(option);
+        });
+
+        lucide.createIcons();
+      },
+      error: (error) => {
+        preview.innerHTML = `<div class="error-state">❌ Erro ao processar arquivo: ${error.message}</div>`;
+      }
+    });
+  });
+}
+
+window.confirmImport = async (leads) => {
+  const tagId = document.getElementById('import-tag-select').value || null;
+  const preview = document.getElementById('import-preview');
+
+  try {
+    preview.innerHTML = '<div class="loader-container"><div class="spinner"></div><p>Importando...</p></div>';
+
+    const leadsToInsert = leads.map(lead => ({
+      mtc_id: `MTC-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      title: lead.nome || lead.title || 'Sem título',
+      city: lead.cidade || lead.city || null,
+      phone: lead.telefone || lead.phone || null,
+      emails: lead.email ? JSON.stringify([lead.email]) : '[]',
+      tag_id: tagId,
+      status_contato: 'NÃO CONTATADO',
+      temperatura_lead: 'COLD'
+    }));
+
+    const { error } = await supabase.from('leads_pipeline').insert(leadsToInsert);
+
+    if (error) throw error;
+
+    preview.innerHTML = `<div class="success-state">✅ ${leads.length} leads importados com sucesso!</div>`;
+    setTimeout(() => {
+      preview.style.display = 'none';
+      document.getElementById('csv-file-input').value = '';
+    }, 3000);
+  } catch (error) {
+    preview.innerHTML = `<div class="error-state">❌ Erro ao importar: ${error.message}</div>`;
+  }
+};
+
+// Modals
 window.openNewUserModal = () => {
   const modal = document.createElement('div');
   modal.className = 'modal';
@@ -214,7 +383,7 @@ window.openNewUserModal = () => {
       await AuthService.createUser(email, name || null, role);
       alert('✅ Usuário criado com sucesso!');
       modal.remove();
-      showUsersTab();
+      loadUsers();
     } catch (error) {
       alert('❌ ' + error.message);
     }
@@ -268,7 +437,7 @@ window.openNewTagModal = () => {
       
       alert('✅ Tag criada!');
       modal.remove();
-      showTagsTab();
+      loadTags();
     } catch (error) {
       alert('❌ ' + error.message);
     }
@@ -287,8 +456,178 @@ window.deleteTag = async (tagId) => {
     if (error) throw error;
     
     alert('✅ Tag excluída!');
-    showTagsTab();
+    loadTags();
   } catch (error) {
     alert('❌ ' + error.message);
   }
+};
+
+// Profile Management Functions
+function initAvatarUpload() {
+  const input = document.getElementById('avatar-upload');
+  if (!input) return;
+
+  input.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    // Validar tipo de arquivo
+    if (!file.type.startsWith('image/')) {
+      alert('❌ Por favor, selecione uma imagem válida');
+      return;
+    }
+
+    // Validar tamanho (max 2MB)
+    if (file.size > 2 * 1024 * 1024) {
+      alert('❌ A imagem deve ter no máximo 2MB');
+      return;
+    }
+
+    // Preview da imagem
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const avatarElement = document.getElementById('current-avatar');
+      if (avatarElement.tagName === 'IMG') {
+        avatarElement.src = e.target.result;
+      } else {
+        // Substituir placeholder por img
+        const img = document.createElement('img');
+        img.src = e.target.result;
+        img.className = 'profile-avatar';
+        img.id = 'current-avatar';
+        avatarElement.parentNode.replaceChild(img, avatarElement);
+      }
+    };
+    reader.readAsDataURL(file);
+
+    // Aqui você poderia fazer upload para um servidor de imagens (Cloudinary, S3, etc.)
+    // Por enquanto, salvamos apenas a data URL no banco
+    const dataUrl = await fileToDataUrl(file);
+    window.pendingAvatarUrl = dataUrl;
+  });
+}
+
+function fileToDataUrl(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => resolve(e.target.result);
+    reader.readAsDataURL(file);
+  });
+}
+
+window.saveProfile = async () => {
+  const currentUser = AuthService.getCurrentUser();
+  const newName = document.getElementById('profile-name').value.trim();
+
+  if (!newName) {
+    alert('❌ Por favor, preencha seu nome');
+    return;
+  }
+
+  try {
+    const updateData = {
+      full_name: newName
+    };
+
+    // Se houver avatar pendente, adiciona
+    if (window.pendingAvatarUrl) {
+      updateData.avatar_url = window.pendingAvatarUrl;
+    }
+
+    const { data, error } = await supabase
+      .from('team_members')
+      .update(updateData)
+      .eq('id', currentUser.id)
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    // Atualizar localStorage
+    AuthService.setCurrentUser(data);
+    delete window.pendingAvatarUrl;
+
+    alert('✅ Perfil atualizado com sucesso!');
+    loadProfile();
+    
+    // Atualizar sidebar se necessário
+    if (window.location.hash !== '#/settings') {
+      window.location.reload();
+    }
+  } catch (error) {
+    alert('❌ Erro ao salvar perfil: ' + error.message);
+  }
+};
+
+window.openChangePasswordModal = () => {
+  const currentUser = AuthService.getCurrentUser();
+  
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.style.display = 'flex';
+  
+  modal.innerHTML = `
+    <div class="modal-content glass-card">
+      <div class="modal-header">
+        <h3>Alterar Senha</h3>
+        <button class="modal-close" onclick="this.closest('.modal').remove()">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <form id="change-password-form">
+        <div class="form-group">
+          <label>Senha Atual</label>
+          <input type="password" id="current-password" placeholder="Digite sua senha atual" required />
+        </div>
+
+        <div class="form-group">
+          <label>Nova Senha</label>
+          <input type="password" id="new-password" placeholder="Mínimo 8 caracteres" required minlength="8" />
+        </div>
+
+        <div class="form-group">
+          <label>Confirmar Nova Senha</label>
+          <input type="password" id="confirm-new-password" placeholder="Repita a nova senha" required />
+        </div>
+
+        <button type="submit" class="btn-primary btn-block">Atualizar Senha</button>
+      </form>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+  lucide.createIcons();
+
+  document.getElementById('change-password-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const currentPassword = document.getElementById('current-password').value;
+    const newPassword = document.getElementById('new-password').value;
+    const confirmPassword = document.getElementById('confirm-new-password').value;
+
+    if (newPassword !== confirmPassword) {
+      alert('❌ As senhas não coincidem');
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      alert('❌ A senha deve ter pelo menos 8 caracteres');
+      return;
+    }
+
+    // Verificar senha atual (assumindo que a senha atual está no password_hash)
+    if (currentPassword !== currentUser.password_hash && !currentUser.must_change_password) {
+      alert('❌ Senha atual incorreta');
+      return;
+    }
+
+    try {
+      await AuthService.changePassword(currentUser.id, newPassword);
+      alert('✅ Senha alterada com sucesso!');
+      modal.remove();
+    } catch (error) {
+      alert('❌ Erro ao alterar senha: ' + error.message);
+    }
+  });
 };

@@ -1,0 +1,27 @@
+# Arquivos do Git
+.git
+.gitignore
+
+# Arquivos do Docker
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Documentação
+README.md
+README_V2.md
+BUGS_AND_FIXES.md
+FIXES_APPLIED.md
+
+# Node (caso exista no futuro)
+node_modules
+package-lock.json
+
+# Logs e temporários
+*.log
+.DS_Store
+Thumbs.db
+
+# Ambiente local
+.env
+.env.local

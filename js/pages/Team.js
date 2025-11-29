@@ -9,9 +9,17 @@ export async function renderTeam() {
   
   container.innerHTML = `
     <div class="animate-fade-in team-page">
-      <div class="team-header">
-        <h2>👥 Equipe MTC</h2>
-        <p>Acompanhe o trabalho de todos os membros da equipe</p>
+      <div class="page-header">
+        <div class="page-title-wrapper">
+          <h2 class="page-title">
+            <i data-lucide="users"></i>
+            Equipe MTC
+          </h2>
+          <p class="page-subtitle">Acompanhe o trabalho de todos os membros da equipe</p>
+        </div>
+        <div class="page-actions">
+          <!-- Ações futuras aqui -->
+        </div>
       </div>
 
       <div id="team-loading" class="loader-container">

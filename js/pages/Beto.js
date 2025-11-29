@@ -213,15 +213,6 @@ function hideTypingIndicator() {
 async function generateAnswer(question) {
   const q = question.toLowerCase();
   
-  // Check if Grok API key is available
-  let grokApiKey = localStorage.getItem('grok_api_key');
-  
-  // If not set, set it now
-  if (!grokApiKey) {
-    grokApiKey = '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';
-    localStorage.setItem('grok_api_key', grokApiKey);
-  }
-
   // Build context for Grok
   const total = allLeads.length;
   const hotLeads = allLeads.filter(l => l.temperatura_lead === 'HOT');
@@ -236,6 +227,8 @@ async function generateAnswer(question) {
     m.date.getMonth() === today.getMonth() &&
     m.date.getFullYear() === today.getFullYear()
   );
+
+  const stats = { total, hotLeads, warmLeads, coldLeads, closed, conversionRate, meetingsToday };
 
   // Create context summary
   const context = `
@@ -263,45 +256,73 @@ PERGUNTA DO USUÁRIO: ${question}
 `;
 
   try {
-    // Call Grok API
-    const response = await fetch('https://api.x.ai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${grokApiKey}`
-      },
-      body: JSON.stringify({
-        messages: [
-          {
-            role: 'system',
-            content: context
-          },
-          {
-            role: 'user',
-            content: question
-          }
-        ],
-        model: 'grok-beta',
-        temperature: 0.7
-      })
-    });
-
-    if (!response.ok) {
-      throw new Error('Grok API error');
-    }
-
-    const data = await response.json();
-    const answer = data.choices[0].message.content;
+    // Import CONFIG dinamically to avoid circular dependencies
+    const { CONFIG } = await import('../lib/config.js');
     
-    // Format answer as HTML
-    return formatAnswer(answer);
+    // Call Grok API with retry
+    let attempt = 0;
+    const maxAttempts = 2;
+    
+    while (attempt < maxAttempts) {
+      try {
+        const response = await fetch(CONFIG.grok.baseUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${CONFIG.grok.apiKey}`
+          },
+          body: JSON.stringify({
+            messages: [
+              { role: 'system', content: context },
+              { role: 'user', content: question }
+            ],
+            model: CONFIG.grok.model,
+            temperature: 0.7,
+            max_tokens: 500
+          })
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          console.error('Grok API error:', response.status, errorData);
+          
+          if (response.status === 429) {
+            throw new Error('rate_limit');
+          }
+          if (response.status === 401) {
+            throw new Error('invalid_api_key');
+          }
+          throw new Error('api_error');
+        }
+
+        const data = await response.json();
+        const answer = data.choices[0].message.content;
+        
+        // Format answer as HTML
+        return formatAnswer(answer);
+      } catch (err) {
+        attempt++;
+        if (attempt >= maxAttempts || err.message === 'invalid_api_key') {
+          throw err;
+        }
+        // Wait 1s before retry
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+    }
 
   } catch (error) {
     console.error('Error calling Grok API:', error);
+    
+    // Better error messages
+    if (error.message === 'rate_limit') {
+      return `<p>⚠️ Limite de requisições ao Grok atingido. Usando modo local...</p>` + generateLocalAnswer(question, stats);
+    }
+    if (error.message === 'invalid_api_key') {
+      return `<p>⚠️ Chave da API Grok inválida. Usando modo local...</p>` + generateLocalAnswer(question, stats);
+    }
+    
     // Fallback to local pattern matching
-    return generateLocalAnswer(question, {
-      total, hotLeads, warmLeads, coldLeads, closed, conversionRate, meetingsToday
-    });
+    return generateLocalAnswer(question, stats);
   }
 }
 
