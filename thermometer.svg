@@ -1,0 +1,18 @@
+<!-- Thermometer Component -->
+<svg class="thermometer" viewBox="0 0 100 200" xmlns="http://www.w3.org/2000/svg">
+  <!-- Tube -->
+  <rect x="35" y="20" width="30" height="120" rx="15" fill="#e2e8f0" />
+  
+  <!-- Bulb -->
+  <circle cx="50" cy="155" r="25" fill="#e2e8f0" />
+  
+  <!-- Mercury Fill (dynamic) -->
+  <rect class="mercury-fill" x="40" y="30" width="20" height="110" rx="10" />
+  <circle class="mercury-bulb" cx="50" cy="155" r="20" />
+  
+  <!-- Temperature marks -->
+  <line x1="65" y1="40" x2="75" y2="40" stroke="#94a3b8" stroke-width="2"/>
+  <line x1="65" y1="70" x2="75" y2="70" stroke="#94a3b8" stroke-width="2"/>
+  <line x1="65" y1="100" x2="75" y2="100" stroke="#94a3b8" stroke-width="2"/>
+  <line x1="65" y1="130" x2="75" y2="130" stroke="#94a3b8" stroke-width="2"/>
+</svg>

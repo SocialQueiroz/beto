@@ -1,0 +1,106 @@
+import { supabase } from '../lib/supabase.js';
+
+export const AuthService = {
+  // Usuário atual (armazenado no localStorage)
+  getCurrentUser() {
+    const userStr = localStorage.getItem('beto_user');
+    return userStr ? JSON.parse(userStr) : null;
+  },
+
+  setCurrentUser(user) {
+    if (user) {
+      localStorage.setItem('beto_user', JSON.stringify(user));
+    } else {
+      localStorage.removeItem('beto_user');
+    }
+  },
+
+  // Login (verificação simples por enquanto)
+  async login(email, password) {
+    // Buscar usuário
+    const { data: users, error } = await supabase
+      .from('team_members')
+      .select('*')
+      .eq('email', email)
+      .limit(1);
+
+    if (error) throw new Error('Erro ao buscar usuário');
+    if (!users || users.length === 0) throw new Error('Usuário não encontrado');
+
+    const user = users[0];
+
+    // Verificar senha (por enquanto, comparação simples - você pode adicionar bcrypt no backend)
+    // Como não temos backend, vamos aceitar a senha padrão "123456789"
+    if (password !== '123456789' && !user.password_verified) {
+      throw new Error('Senha incorreta');
+    }
+
+    // Atualizar status online
+    await supabase
+      .from('team_members')
+      .update({ is_online: true, last_seen: new Date().toISOString() })
+      .eq('id', user.id);
+
+    // Salvar usuário no localStorage
+    this.setCurrentUser(user);
+
+    return user;
+  },
+
+  // Logout
+  async logout() {
+    const user = this.getCurrentUser();
+    if (user) {
+      // Atualizar status offline
+      await supabase
+        .from('team_members')
+        .update({ is_online: false, last_seen: new Date().toISOString() })
+        .eq('id', user.id);
+    }
+    this.setCurrentUser(null);
+  },
+
+  // Trocar senha
+  async changePassword(userId, newPassword) {
+    // Hash da senha (por simplicidade, vamos salvar direto - ideal seria usar bcrypt)
+    const { error } = await supabase
+      .from('team_members')
+      .update({ 
+        password_hash: newPassword, // Em produção, usar bcrypt aqui
+        must_change_password: false,
+        password_verified: true
+      })
+      .eq('id', userId);
+
+    if (error) throw new Error('Erro ao alterar senha');
+  },
+
+  // Criar novo usuário (apenas email)
+  async createUser(email, fullName, role = 'member') {
+    const { data, error } = await supabase
+      .from('team_members')
+      .insert([{
+        email,
+        full_name: fullName || email.split('@')[0],
+        password_hash: '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', // 123456789
+        role,
+        must_change_password: true
+      }])
+      .select()
+      .single();
+
+    if (error) throw new Error('Erro ao criar usuário: ' + error.message);
+    return data;
+  },
+
+  // Verificar se está autenticado
+  isAuthenticated() {
+    return this.getCurrentUser() !== null;
+  },
+
+  // Verificar se precisa trocar senha
+  mustChangePassword() {
+    const user = this.getCurrentUser();
+    return user && user.must_change_password;
+  }
+};

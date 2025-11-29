@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Teste Supabase</title>
+</head>
+<body>
+    <h1>Teste de Conexão Supabase</h1>
+    <p id="status">Testando...</p>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const SUPABASE_URL = 'https://acfcilnkegtvbuxkyxvk.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFjZmNpbG5rZWd0dmJ1eGt5eHZrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM5NDE2MjksImV4cCI6MjA3OTUxNzYyOX0.iXI4i3tRXe9qgHeq5kZdrJHn62eEnD47dWOIfiVn3H8';
+        
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        
+        async function testConnection() {
+            try {
+                console.log('Testing connection...');
+                
+                // Test 1: Simple query
+                const { data, error, count } = await supabase
+                    .from('leads_pipeline')
+                    .select('*', { count: 'exact' })
+                    .limit(1);
+                
+                if (error) {
+                    console.error('Error:', error);
+                    document.getElementById('status').innerHTML = `
+                        ❌ <strong>Erro:</strong> ${error.message}<br>
+                        <strong>Code:</strong> ${error.code}<br>
+                        <strong>Details:</strong> ${error.details}
+                    `;
+                    document.getElementById('status').style.color = 'red';
+                } else {
+                    console.log('Success!', data, 'Total count:', count);
+                    document.getElementById('status').innerHTML = `
+                        ✅ <strong>Conexão OK!</strong><br>
+                        Total de leads: ${count}<br>
+                        Dados: ${JSON.stringify(data, null, 2)}
+                    `;
+                    document.getElementById('status').style.color = 'green';
+                }
+                
+            } catch (err) {
+                console.error('Caught error:', err);
+                document.getElementById('status').innerHTML = `
+                    ❌ <strong>Erro de rede:</strong> ${err.message}
+                `;
+                document.getElementById('status').style.color = 'red';
+            }
+        }
+        
+        testConnection();
+    </script>
+</body>
+</html>
