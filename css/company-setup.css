@@ -1,0 +1,126 @@
+/* =====================================================
+   COMPANY SETUP - LOADING SCREEN
+===================================================== */
+
+.setup-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #0f0a1e 0%, #1a1330 50%, #2d1b69 100%);
+  animation: setupFadeIn 0.5s ease-out;
+}
+
+@keyframes setupFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.setup-container {
+  text-align: center;
+  padding: 3rem;
+  max-width: 500px;
+}
+
+.setup-logo {
+  margin-bottom: 2rem;
+  animation: setupLogoFloat 3s ease-in-out infinite;
+}
+
+@keyframes setupLogoFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-15px); }
+}
+
+.setup-logo-img {
+  width: 120px;
+  height: 120px;
+  filter: drop-shadow(0 0 30px rgba(139, 92, 246, 0.5));
+}
+
+.setup-title {
+  font-size: 2rem;
+  font-weight: 800;
+  color: white;
+  margin-bottom: 0.5rem;
+  background: linear-gradient(135deg, #fff, #a78bfa);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.setup-subtitle {
+  font-size: 1.1rem;
+  color: #a78bfa;
+  margin-bottom: 2rem;
+  min-height: 1.5rem;
+}
+
+.setup-progress-container {
+  width: 100%;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 1.5rem;
+}
+
+.setup-progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #8b5cf6, #a78bfa, #c4b5fd);
+  border-radius: 10px;
+  transition: width 0.5s ease-out;
+  position: relative;
+}
+
+.setup-progress-bar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+  animation: setupShimmer 1.5s infinite;
+}
+
+@keyframes setupShimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.setup-hint {
+  font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* Particles background */
+.setup-overlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: 
+    radial-gradient(circle at 20% 50%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
+    radial-gradient(circle at 80% 20%, rgba(167, 139, 250, 0.1) 0%, transparent 40%),
+    radial-gradient(circle at 60% 80%, rgba(196, 181, 253, 0.1) 0%, transparent 40%);
+  pointer-events: none;
+}
+
+/* Floating dots */
+.setup-overlay::after {
+  content: '';
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.03) 1px, transparent 1px);
+  background-size: 30px 30px;
+  animation: setupDots 10s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes setupDots {
+  0% { transform: translate(0, 0); }
+  100% { transform: translate(30px, 30px); }
+}

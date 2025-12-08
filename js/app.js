@@ -97,6 +97,35 @@ async function router() {
   }
 
   // =====================================================
+  // VERIFICAR SETUP DE EMPRESA (Multi-tenant)
+  // =====================================================
+  try {
+    const { checkNeedsCompanySetup, checkFirstLogin, showPasswordChangeModal, startCompanySetup } = await import('./components/CompanySetup.js');
+    
+    // Primeiro login - trocar senha
+    const needsPasswordChange = await checkFirstLogin();
+    if (needsPasswordChange) {
+      showPasswordChangeModal(async () => {
+        // Após trocar senha, verificar setup
+        const needsSetup = await checkNeedsCompanySetup();
+        if (needsSetup) {
+          await startCompanySetup();
+        }
+        router(); // Recarregar
+      });
+      return;
+    }
+    
+    // Empresa precisa de setup inicial
+    const needsSetup = await checkNeedsCompanySetup();
+    if (needsSetup) {
+      await startCompanySetup();
+    }
+  } catch (error) {
+    console.log('Setup check error (ignorável se não for primeiro login):', error);
+  }
+
+  // =====================================================
   // USUÁRIO AUTENTICADO
   // =====================================================
   appContainer.style.display = 'none';
@@ -109,7 +138,19 @@ async function router() {
   const renderPage = routes[path] || routes['/'];
   
   renderSidebar();
-  renderPage();
+  await renderPage();
+  
+  // =====================================================
+  // GUIA DE USUÁRIO (primeiro acesso)
+  // =====================================================
+  try {
+    const { shouldShowGuide, startUserGuide } = await import('./components/UserGuide.js');
+    if (shouldShowGuide()) {
+      setTimeout(() => startUserGuide(), 1000); // Pequeno delay para página carregar
+    }
+  } catch (error) {
+    console.log('User guide não disponível:', error);
+  }
 }
 
 // Initialize app

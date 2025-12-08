@@ -8,6 +8,7 @@ import { supabase } from '../lib/supabase.js';
 import { CONFIG } from '../lib/config.js';
 import { AuthService } from '../services/AuthService.js';
 import { BetoScoreService } from '../services/BetoScoreService.js';
+import { BetoAlertsService } from '../services/BetoAlertsService.js';
 
 let conversationHistory = [];
 let allLeads = [];
@@ -175,8 +176,33 @@ const BETO_TOOLS = [
         required: ["subject", "body"]
       }
     }
+  },
+  {
+    type: "function",
+    function: {
+      name: "get_alerts",
+      description: "Analisa a situação atual e retorna alertas importantes como leads esfriando, oportunidades quentes, follow-ups pendentes",
+      parameters: { type: "object", properties: {}, required: [] }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "dispatch_top15",
+      description: "Dispara mensagens personalizadas para os 15 leads mais bem avaliados que ainda não foram contatados",
+      parameters: { type: "object", properties: {}, required: [] }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "get_top15_leads",
+      description: "Retorna os 15 melhores leads não contatados (para visualização antes do disparo)",
+      parameters: { type: "object", properties: {}, required: [] }
+    }
   }
 ];
+
 
 // =====================================================
 // EXECUTAR FERRAMENTAS
@@ -219,11 +245,31 @@ async function executeTool(name, args) {
     case 'send_email':
       return await sendEmailToLead(args.lead_id, args.lead_name, args.subject, args.body);
       
+    case 'get_alerts':
+      return await BetoAlertsService.generateAlerts();
+      
+    case 'dispatch_top15':
+      return await BetoAlertsService.executeTop15Dispatch();
+      
+    case 'get_top15_leads':
+      const top15 = await BetoAlertsService.getTop15ForDispatch();
+      return {
+        quantidade: top15.length,
+        leads: top15.map(l => ({
+          id: l.mtc_id,
+          nome: l.title,
+          cidade: l.city,
+          score: l.beto_score || l.score_fechamento,
+          telefone: l.phone
+        }))
+      };
+      
     default:
       return { error: `Ferramenta ${name} não encontrada` };
 
   }
 }
+
 
 // =====================================================
 // IMPLEMENTAÇÃO DAS FERRAMENTAS
@@ -804,11 +850,15 @@ CONTEXTO:
 
 SUAS CAPACIDADES:
 - Enviar mensagens no WhatsApp para leads
+- Enviar emails para leads
 - Criar lembretes e tarefas
 - Analisar leads com BETO Score
 - Atualizar status de leads
 - Mostrar estatísticas e métricas
 - Buscar informações de leads
+- VERIFICAR ALERTAS: use get_alerts para analisar a situação atual (leads esfriando, oportunidades quentes, follow-ups pendentes)
+- VER TOP 15: use get_top15_leads para listar os melhores leads não contatados
+- DISPARO TOP 15: use dispatch_top15 para enviar mensagens automáticas pros melhores leads
 
 ${!hasDNA ? `
 IMPORTANTE: O Score Match Profile ainda não foi configurado! 
@@ -821,12 +871,17 @@ Converse naturalmente para entender:
 Quando tiver essas informações, use save_company_dna para salvar.
 ` : ''}
 
-Quando o usuário pedir para enviar mensagem no WhatsApp, usar send_whatsapp_message.
-Quando pedir lembrete, usar create_reminder.
-Quando mencionar um lead por ID (tipo #123 ou MTC-123), usar search_leads ou get_lead_details.
+INSTRUÇÕES ESPECIAIS:
+- Quando o usuário perguntar "o que tá rolando?", "alguma novidade?", "status" -> use get_alerts
+- Quando pedir "top 15", "melhores leads", "leads pra disparar" -> use get_top15_leads
+- Quando pedir "dispara pro top 15", "manda mensagem pros melhores" -> use dispatch_top15 (peça confirmação antes!)
+- Quando pedir para enviar mensagem no WhatsApp -> use send_whatsapp_message
+- Quando pedir lembrete -> use create_reminder
+- Quando mencionar um lead por ID (tipo #123 ou MTC-123) -> use search_leads ou get_lead_details
 
 Responda sempre em português brasileiro.`;
 }
+
 
 function addMessage(content, role) {
   const messagesContainer = document.getElementById('beto-messages');

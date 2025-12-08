@@ -288,3 +288,27 @@
     flex: 0 0 285px;
   }
 }
+
+/* Pipeline Selector */
+.pipeline-select {
+  padding: 0.625rem 1rem;
+  border: 2px solid rgba(139, 92, 246, 0.2);
+  border-radius: 10px;
+  background: white;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-width: 180px;
+  transition: all 0.2s ease;
+}
+
+.pipeline-select:hover {
+  border-color: var(--accent-primary);
+}
+
+.pipeline-select:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
+}
