@@ -1,0 +1,312 @@
+/* =====================================================
+   BETO V1.3 - UPGRADE MODAL STYLES
+   ===================================================== */
+
+/* Modal de Upgrade */
+.upgrade-modal .modal-content {
+  max-width: 420px;
+  text-align: center;
+  padding: 32px;
+}
+
+.upgrade-header {
+  margin-bottom: 16px;
+}
+
+.upgrade-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+}
+
+.upgrade-header h3 {
+  font-size: 24px;
+  font-weight: 700;
+  color: #fff;
+  margin: 0;
+}
+
+.upgrade-feature-name {
+  color: #a0a0b0;
+  margin-bottom: 20px;
+  font-size: 15px;
+}
+
+.upgrade-feature-name strong {
+  color: #fff;
+}
+
+/* Badge do Plano */
+.plan-badge-large {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border-radius: 50px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 24px;
+}
+
+.plan-icon {
+  font-size: 24px;
+}
+
+/* Benefícios */
+.upgrade-benefits {
+  text-align: left;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 24px;
+}
+
+.upgrade-benefits h4 {
+  font-size: 14px;
+  color: #a0a0b0;
+  margin: 0 0 12px 0;
+  font-weight: 500;
+}
+
+.upgrade-benefits ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.upgrade-benefits li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  color: #fff;
+  font-size: 14px;
+}
+
+.upgrade-benefits .check {
+  font-size: 16px;
+}
+
+/* Preço */
+.upgrade-price {
+  margin-bottom: 24px;
+}
+
+.upgrade-price .currency {
+  font-size: 20px;
+  color: #8b5cf6;
+  font-weight: 600;
+  vertical-align: top;
+}
+
+.upgrade-price .price {
+  font-size: 48px;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1;
+}
+
+.upgrade-price .period {
+  font-size: 16px;
+  color: #6b7280;
+}
+
+/* Ações */
+.upgrade-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.upgrade-actions .btn-primary {
+  background: linear-gradient(135deg, #8b5cf6, #6366f1);
+  padding: 14px 24px;
+  font-size: 16px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.upgrade-actions .btn-primary:hover {
+  background: linear-gradient(135deg, #9b6bf7, #7377f2);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px rgba(139, 92, 246, 0.4);
+}
+
+.upgrade-actions .btn-secondary {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #a0a0b0;
+}
+
+.upgrade-actions .btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+}
+
+/* Indicador de Limite */
+.limit-indicator {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.limit-indicator.warning {
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(245, 158, 11, 0.3);
+}
+
+.limit-indicator.danger {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+.limit-text {
+  color: #a0a0b0;
+  white-space: nowrap;
+}
+
+.limit-bar {
+  flex: 1;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  overflow: hidden;
+  min-width: 80px;
+}
+
+.limit-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #10b981, #34d399);
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+.limit-indicator.warning .limit-fill {
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+}
+
+.limit-indicator.danger .limit-fill {
+  background: linear-gradient(90deg, #ef4444, #f87171);
+}
+
+.btn-upgrade {
+  padding: 6px 12px;
+  font-size: 11px;
+  background: linear-gradient(135deg, #8b5cf6, #6366f1);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.btn-upgrade:hover {
+  background: linear-gradient(135deg, #9b6bf7, #7377f2);
+}
+
+/* Feature Locked States */
+.sidebar-item.locked,
+.nav-item.locked,
+a.locked {
+  opacity: 0.5;
+  cursor: not-allowed;
+  position: relative;
+}
+
+.sidebar-item.locked:hover,
+.nav-item.locked:hover,
+a.locked:hover {
+  opacity: 0.7;
+}
+
+.lock-icon {
+  position: absolute;
+  right: 12px;
+  font-size: 12px;
+}
+
+.feature-locked-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: inherit;
+  backdrop-filter: blur(3px);
+  z-index: 10;
+}
+
+.upgrade-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  background: linear-gradient(135deg, #8b5cf6, #6366f1);
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  color: white;
+}
+
+/* Botão de upgrade pequeno */
+.btn-sm.btn-upgrade-inline {
+  padding: 4px 8px;
+  font-size: 10px;
+  margin-left: 8px;
+}
+
+/* Plan badges */
+.plan-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  color: white;
+}
+
+.plan-badge.basic {
+  background: #6b7280;
+}
+
+.plan-badge.growth {
+  background: #3b82f6;
+}
+
+.plan-badge.pro {
+  background: #8b5cf6;
+}
+
+.plan-badge.enterprise {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+}
+
+/* Responsive */
+@media (max-width: 480px) {
+  .upgrade-modal .modal-content {
+    padding: 24px 20px;
+    margin: 16px;
+  }
+  
+  .upgrade-price .price {
+    font-size: 36px;
+  }
+  
+  .plan-badge-large {
+    padding: 10px 20px;
+    font-size: 16px;
+  }
+}

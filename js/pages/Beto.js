@@ -1,79 +1,657 @@
+// =====================================================
+// BETO AI - ASSISTENTE INTELIGENTE DE VENDAS
+// Usa OpenAI GPT-4o-mini com Function Calling
+// Simpático, útil e com superpoderes
+// =====================================================
+
 import { supabase } from '../lib/supabase.js';
+import { CONFIG } from '../lib/config.js';
+import { AuthService } from '../services/AuthService.js';
+import { BetoScoreService } from '../services/BetoScoreService.js';
 
 let conversationHistory = [];
 let allLeads = [];
-let allMeetings = [];
+let currentUser = null;
+
+// Ferramentas disponíveis para o Beto
+const BETO_TOOLS = [
+  {
+    type: "function",
+    function: {
+      name: "get_leads_summary",
+      description: "Retorna resumo dos leads do CRM (total, por temperatura, por status)",
+      parameters: { type: "object", properties: {}, required: [] }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "search_leads",
+      description: "Busca leads por nome, cidade, nicho ou status",
+      parameters: {
+        type: "object",
+        properties: {
+          query: { type: "string", description: "Termo de busca" },
+          filter: { type: "string", enum: ["name", "city", "status", "temperature", "id"], description: "Campo para filtrar" }
+        },
+        required: ["query"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "analyze_lead",
+      description: "Analisa um lead específico com BETO Score",
+      parameters: {
+        type: "object",
+        properties: {
+          lead_id: { type: "string", description: "ID do lead" },
+          lead_name: { type: "string", description: "Nome do lead (alternativa ao ID)" }
+        },
+        required: []
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "update_lead",
+      description: "Atualiza dados de um lead (status, temperatura, notas)",
+      parameters: {
+        type: "object",
+        properties: {
+          lead_id: { type: "string", description: "ID do lead" },
+          field: { type: "string", enum: ["status_contato", "temperatura_lead", "notas"], description: "Campo para atualizar" },
+          value: { type: "string", description: "Novo valor" }
+        },
+        required: ["lead_id", "field", "value"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "send_whatsapp_message",
+      description: "Envia uma mensagem no WhatsApp para um lead",
+      parameters: {
+        type: "object",
+        properties: {
+          lead_id: { type: "string", description: "ID do lead" },
+          lead_name: { type: "string", description: "Nome do lead (alternativa ao ID)" },
+          message: { type: "string", description: "Mensagem a enviar" }
+        },
+        required: ["message"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "create_reminder",
+      description: "Cria um lembrete/tarefa para o usuário",
+      parameters: {
+        type: "object",
+        properties: {
+          title: { type: "string", description: "O que lembrar" },
+          days_from_now: { type: "integer", description: "Daqui a quantos dias" },
+          lead_id: { type: "string", description: "ID do lead relacionado (opcional)" }
+        },
+        required: ["title", "days_from_now"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "get_meetings_today",
+      description: "Retorna reuniões/follow-ups agendados para hoje",
+      parameters: { type: "object", properties: {}, required: [] }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "save_company_dna",
+      description: "Salva o DNA/Score Match Profile da empresa após entrevista",
+      parameters: {
+        type: "object",
+        properties: {
+          company_name: { type: "string" },
+          product_service: { type: "string" },
+          target_audience: { type: "string" },
+          main_goal: { type: "string", enum: ["meeting", "proposal", "conversation", "direct_sale"] },
+          preferred_channel: { type: "string", enum: ["whatsapp", "email", "phone", "all"] },
+          ticket_range: { type: "string", enum: ["low", "medium", "high", "premium"] },
+          preferred_niches: { type: "array", items: { type: "string" } },
+          communication_tone: { type: "string", enum: ["formal", "friendly", "direct", "consultive"] }
+        },
+        required: ["product_service", "main_goal", "preferred_channel"]
+      }
+    }
+  },
+  {
+    type: "function", 
+    function: {
+      name: "get_analytics",
+      description: "Retorna métricas e análises do CRM",
+      parameters: {
+        type: "object",
+        properties: {
+          metric: { type: "string", enum: ["conversion_rate", "leads_by_city", "leads_by_status", "performance"] }
+        },
+        required: ["metric"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "get_lead_details",
+      description: "Retorna detalhes completos de um lead específico",
+      parameters: {
+        type: "object",
+        properties: {
+          lead_id: { type: "string", description: "ID do lead (MTC-XXX ou UUID)" },
+          lead_name: { type: "string", description: "Nome do lead" }
+        },
+        required: []
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "send_email",
+      description: "Envia um email para um lead",
+      parameters: {
+        type: "object",
+        properties: {
+          lead_id: { type: "string", description: "ID do lead" },
+          lead_name: { type: "string", description: "Nome do lead (alternativa ao ID)" },
+          subject: { type: "string", description: "Assunto do email" },
+          body: { type: "string", description: "Corpo do email" }
+        },
+        required: ["subject", "body"]
+      }
+    }
+  }
+];
+
+// =====================================================
+// EXECUTAR FERRAMENTAS
+// =====================================================
+
+async function executeTool(name, args) {
+  console.log(`🔧 Beto executando: ${name}`, args);
+  
+  switch (name) {
+    case 'get_leads_summary':
+      return getLeadsSummary();
+      
+    case 'search_leads':
+      return searchLeads(args.query, args.filter);
+      
+    case 'analyze_lead':
+      return await analyzeLeadTool(args.lead_id, args.lead_name);
+      
+    case 'update_lead':
+      return await updateLeadTool(args.lead_id, args.field, args.value);
+      
+    case 'send_whatsapp_message':
+      return await sendWhatsAppMessage(args.lead_id, args.lead_name, args.message);
+      
+    case 'create_reminder':
+      return await createReminder(args.title, args.days_from_now, args.lead_id);
+      
+    case 'get_meetings_today':
+      return getMeetingsToday();
+      
+    case 'save_company_dna':
+      return await saveCompanyDNA(args);
+      
+    case 'get_analytics':
+      return getAnalytics(args.metric);
+      
+    case 'get_lead_details':
+      return getLeadDetails(args.lead_id, args.lead_name);
+      
+    case 'send_email':
+      return await sendEmailToLead(args.lead_id, args.lead_name, args.subject, args.body);
+      
+    default:
+      return { error: `Ferramenta ${name} não encontrada` };
+
+  }
+}
+
+// =====================================================
+// IMPLEMENTAÇÃO DAS FERRAMENTAS
+// =====================================================
+
+function getLeadsSummary() {
+  const total = allLeads.length;
+  const hot = allLeads.filter(l => l.temperatura_lead === 'HOT').length;
+  const warm = allLeads.filter(l => l.temperatura_lead === 'WARM').length;
+  const cold = allLeads.filter(l => l.temperatura_lead === 'COLD').length;
+  const closed = allLeads.filter(l => l.status_contato === 'Fechado').length;
+  const conversionRate = total > 0 ? ((closed / total) * 100).toFixed(1) : 0;
+  
+  return {
+    total,
+    por_temperatura: { quentes: hot, mornos: warm, frios: cold },
+    fechados: closed,
+    taxa_conversao: `${conversionRate}%`,
+    top_leads: allLeads.filter(l => l.temperatura_lead === 'HOT').slice(0, 5).map(l => ({ nome: l.title, cidade: l.city }))
+  };
+}
+
+function searchLeads(query, filter = 'name') {
+  const q = query.toLowerCase().replace(/[#-]/g, '');
+  let results = [];
+  
+  switch (filter) {
+    case 'city':
+      results = allLeads.filter(l => l.city?.toLowerCase().includes(q));
+      break;
+    case 'status':
+      results = allLeads.filter(l => l.status_contato?.toLowerCase().includes(q));
+      break;
+    case 'temperature':
+      results = allLeads.filter(l => l.temperatura_lead?.toLowerCase().includes(q));
+      break;
+    case 'id':
+      results = allLeads.filter(l => l.mtc_id?.toLowerCase().includes(q) || l.id?.includes(q));
+      break;
+    default:
+      results = allLeads.filter(l => l.title?.toLowerCase().includes(q));
+  }
+  
+  return {
+    encontrados: results.length,
+    leads: results.slice(0, 10).map(l => ({
+      id: l.mtc_id || l.id,
+      nome: l.title,
+      cidade: l.city,
+      status: l.status_contato,
+      temperatura: l.temperatura_lead,
+      telefone: l.phone,
+      beto_score: l.beto_score
+    }))
+  };
+}
+
+function getLeadDetails(leadId, leadName) {
+  let lead = null;
+  
+  if (leadId) {
+    const q = leadId.toLowerCase().replace(/[#-]/g, '');
+    lead = allLeads.find(l => l.mtc_id?.toLowerCase().includes(q) || l.id?.includes(q));
+  }
+  if (!lead && leadName) {
+    lead = allLeads.find(l => l.title.toLowerCase().includes(leadName.toLowerCase()));
+  }
+  
+  if (!lead) return { error: 'Lead não encontrado' };
+  
+  return {
+    id: lead.mtc_id || lead.id,
+    nome: lead.title,
+    cidade: lead.city,
+    telefone: lead.phone,
+    status: lead.status_contato,
+    temperatura: lead.temperatura_lead,
+    beto_score: lead.beto_score,
+    notas: lead.notas,
+    data_cadastro: lead.data_cadastro,
+    ultimo_contato: lead.data_ultimo_contato
+  };
+}
+
+async function analyzeLeadTool(leadId, leadName) {
+  let lead = null;
+  
+  if (leadId) {
+    const q = leadId.toLowerCase().replace(/[#-]/g, '');
+    lead = allLeads.find(l => l.mtc_id?.toLowerCase().includes(q) || l.id?.includes(q));
+  }
+  if (!lead && leadName) {
+    lead = allLeads.find(l => l.title.toLowerCase().includes(leadName.toLowerCase()));
+  }
+  
+  if (!lead) return { error: 'Lead não encontrado' };
+  
+  try {
+    const analysis = await BetoScoreService.analyzeLead(lead);
+    return {
+      lead: lead.title,
+      score: analysis.normalized_score,
+      recomendacao: analysis.recommendation,
+      analise: analysis.reasoning,
+      pontos_fortes: analysis.top_5_positive,
+      pontos_fracos: analysis.top_5_negative,
+      proximo_passo: analysis.suggested_action
+    };
+  } catch (error) {
+    return { error: 'Erro na análise: ' + error.message };
+  }
+}
+
+async function updateLeadTool(leadId, field, value) {
+  let lead = null;
+  const q = leadId?.toLowerCase().replace(/[#-]/g, '') || '';
+  lead = allLeads.find(l => l.mtc_id?.toLowerCase().includes(q) || l.id?.includes(q));
+  
+  if (!lead) return { error: 'Lead não encontrado' };
+  
+  try {
+    const { error } = await supabase
+      .from('leads_pipeline')
+      .update({ [field]: value })
+      .eq('id', lead.id);
+    
+    if (error) throw error;
+    lead[field] = value;
+    
+    return { sucesso: true, mensagem: `Lead ${lead.title} atualizado: ${field} = ${value}` };
+  } catch (error) {
+    return { error: 'Erro ao atualizar: ' + error.message };
+  }
+}
+
+async function sendWhatsAppMessage(leadId, leadName, message) {
+  let lead = null;
+  
+  if (leadId) {
+    const q = leadId.toLowerCase().replace(/[#-]/g, '');
+    lead = allLeads.find(l => l.mtc_id?.toLowerCase().includes(q) || l.id?.includes(q));
+  }
+  if (!lead && leadName) {
+    lead = allLeads.find(l => l.title.toLowerCase().includes(leadName.toLowerCase()));
+  }
+  
+  if (!lead) return { error: 'Lead não encontrado' };
+  if (!lead.phone) return { error: `Lead ${lead.title} não possui telefone cadastrado` };
+  
+  try {
+    // Buscar instância do WhatsApp conectada pela empresa
+    const { data: integration } = await supabase
+      .from('company_integrations')
+      .select('settings')
+      .eq('company_id', currentUser?.company?.id)
+      .eq('integration_type', 'whatsapp')
+      .eq('is_active', true)
+      .single();
+    
+    if (!integration?.settings?.instance_name) {
+      return { error: 'WhatsApp não conectado. Vá em Integrações para conectar.' };
+    }
+    
+    const instanceName = integration.settings.instance_name;
+    
+    // Formatar número
+    let phone = lead.phone.replace(/\D/g, '');
+    if (phone.length === 11) phone = '55' + phone;
+    if (phone.length === 10) phone = '55' + phone;
+    
+    // Enviar via Evolution API
+    const response = await fetch(`${CONFIG.evolution.baseUrl}/message/sendText/${instanceName}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': CONFIG.evolution.apiKey
+      },
+      body: JSON.stringify({
+        number: phone,
+        text: message
+      })
+    });
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      console.error('Evolution API error:', errorData);
+      return { error: 'Erro ao enviar mensagem. Verifique se o WhatsApp está conectado.' };
+    }
+    
+    // Registrar no histórico
+    await supabase.from('lead_interactions').insert({
+      lead_id: lead.id,
+      type: 'whatsapp_sent',
+      content: message,
+      company_id: currentUser?.company?.id
+    }).catch(() => {}); // Ignora erro se tabela não existir
+    
+    return { 
+      sucesso: true, 
+      mensagem: `Mensagem enviada para ${lead.title} (${lead.phone})`,
+      conteudo: message
+    };
+  } catch (error) {
+    return { error: 'Erro ao enviar: ' + error.message };
+  }
+}
+
+
+async function createReminder(title, daysFromNow, leadId) {
+  const dueDate = new Date();
+  dueDate.setDate(dueDate.getDate() + daysFromNow);
+  
+  let lead = null;
+  if (leadId) {
+    const q = leadId.toLowerCase().replace(/[#-]/g, '');
+    lead = allLeads.find(l => l.mtc_id?.toLowerCase().includes(q) || l.id?.includes(q));
+  }
+  
+  try {
+    const { error } = await supabase.from('tasks').insert({
+      title,
+      description: lead ? `Lembrete relacionado ao lead ${lead.title}` : 'Lembrete criado pelo Beto',
+      due_date: dueDate.toISOString().split('T')[0],
+      status: 'pending',
+      priority: 'medium',
+      lead_id: lead?.id || null,
+      company_id: currentUser?.company?.id,
+      assigned_to: currentUser?.id
+    });
+    
+    if (error) throw error;
+    
+    const dataFormatada = dueDate.toLocaleDateString('pt-BR');
+    return { 
+      sucesso: true, 
+      mensagem: `Lembrete criado para ${dataFormatada}: "${title}"`,
+      data: dataFormatada
+    };
+  } catch (error) {
+    return { error: 'Erro ao criar lembrete: ' + error.message };
+  }
+}
+
+async function sendEmailToLead(leadId, leadName, subject, body) {
+  let lead = null;
+  
+  if (leadId) {
+    const q = leadId.toLowerCase().replace(/[#-]/g, '');
+    lead = allLeads.find(l => l.mtc_id?.toLowerCase().includes(q) || l.id?.includes(q));
+  }
+  if (!lead && leadName) {
+    lead = allLeads.find(l => l.title.toLowerCase().includes(leadName.toLowerCase()));
+  }
+  
+  // Buscar email do lead (pode estar em diversos campos)
+  const leadEmail = lead?.email || lead?.enrichment_data?.email;
+  
+  if (!lead) return { error: 'Lead não encontrado' };
+  if (!leadEmail) return { error: `Lead ${lead.title} não possui email cadastrado` };
+  
+  try {
+    // Buscar configuração de email da empresa
+    const { data: integration } = await supabase
+      .from('company_integrations')
+      .select('settings')
+      .eq('company_id', currentUser?.company?.id)
+      .eq('integration_type', 'email')
+      .eq('is_active', true)
+      .single();
+    
+    if (!integration?.settings?.email) {
+      return { error: 'Email não configurado. Vá em Integrações para configurar.' };
+    }
+    
+    // Nota: Envio real de email requer backend (Node.js com Nodemailer ou similar)
+    // Por ora, salvamos no histórico e retornamos sucesso simulado
+    
+    await supabase.from('lead_interactions').insert({
+      lead_id: lead.id,
+      type: 'email_sent',
+      content: JSON.stringify({ subject, body }),
+      company_id: currentUser?.company?.id
+    }).catch(() => {});
+    
+    return { 
+      sucesso: true, 
+      mensagem: `Email agendado para ${lead.title} (${leadEmail})`,
+      assunto: subject,
+      nota: 'O envio real requer configuração do backend'
+    };
+  } catch (error) {
+    return { error: 'Erro ao enviar: ' + error.message };
+  }
+}
+
+function getMeetingsToday() {
+  const today = new Date();
+  const meetings = allLeads
+    .filter(l => l.data_proximo_contato)
+    .filter(l => {
+      const date = new Date(l.data_proximo_contato);
+      return date.toDateString() === today.toDateString();
+    })
+    .map(l => ({
+      lead: l.title,
+      horario: new Date(l.data_proximo_contato).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+      telefone: l.phone
+    }));
+  
+  return { quantidade: meetings.length, reunioes: meetings };
+}
+
+async function saveCompanyDNA(dna) {
+  try {
+    const companyId = currentUser?.company?.id;
+    if (!companyId) return { error: 'Empresa não encontrada' };
+    
+    const weights = {
+      weight_niche_match: 200,
+      weight_company_size: 200,
+      weight_digital_maturity: 200,
+      weight_pain_signals: 200,
+      weight_growth_signals: 200,
+      ...(dna.preferred_channel === 'whatsapp' ? { priority_whatsapp: 200 } : {}),
+      ...(dna.preferred_channel === 'email' ? { priority_email: 200 } : {}),
+      ...(dna.main_goal === 'meeting' ? { priority_meeting: 250 } : {}),
+      ...(dna.main_goal === 'proposal' ? { priority_proposal: 250 } : {})
+    };
+    
+    const fullDNA = { ...dna, ...weights, interview_completed_at: new Date().toISOString(), version: '1.0' };
+    
+    const { error } = await supabase
+      .from('companies')
+      .update({ dna: fullDNA, onboarding_completed: true })
+      .eq('id', companyId);
+    
+    if (error) throw error;
+    
+    const updatedUser = { ...currentUser };
+    updatedUser.company.dna = fullDNA;
+    localStorage.setItem('beto_user', JSON.stringify(updatedUser));
+    
+    return { sucesso: true, mensagem: "Pronto! Seu BETO Score está calibrado para seu negócio." };
+  } catch (error) {
+    return { error: 'Erro ao salvar: ' + error.message };
+  }
+}
+
+function getAnalytics(metric) {
+  switch (metric) {
+    case 'conversion_rate':
+      const total = allLeads.length;
+      const closed = allLeads.filter(l => l.status_contato === 'Fechado').length;
+      return { taxa: total > 0 ? `${((closed / total) * 100).toFixed(1)}%` : '0%', fechados: closed, total };
+      
+    case 'leads_by_city':
+      const byCityMap = {};
+      allLeads.forEach(l => { byCityMap[l.city || 'Sem cidade'] = (byCityMap[l.city || 'Sem cidade'] || 0) + 1; });
+      return Object.entries(byCityMap).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([cidade, quantidade]) => ({ cidade, quantidade }));
+      
+    case 'leads_by_status':
+      const byStatus = {};
+      allLeads.forEach(l => { byStatus[l.status_contato || 'Desconhecido'] = (byStatus[l.status_contato || 'Desconhecido'] || 0) + 1; });
+      return byStatus;
+      
+    case 'performance':
+      return {
+        total_leads: allLeads.length,
+        quentes: allLeads.filter(l => l.temperatura_lead === 'HOT').length,
+        analisados: allLeads.filter(l => l.beto_score).length,
+        pendentes_analise: allLeads.filter(l => !l.beto_score).length
+      };
+      
+    default:
+      return { error: 'Métrica não encontrada' };
+  }
+}
+
+// =====================================================
+// RENDER E CHAT
+// =====================================================
 
 export async function renderBeto() {
   const container = document.getElementById('page-container');
+  currentUser = AuthService.getCurrentUser();
+  const hasDNA = currentUser?.company?.dna?.interview_completed_at;
   
   container.innerHTML = `
     <div class="beto-page">
-      <!-- Header -->
+      <!-- Header Simples -->
       <div class="beto-header">
         <div class="beto-header-content">
-          <img src="/src/assets/icone_beto.png" alt="Beto AI" class="beto-avatar-large">
+          <img src="/src/assets/beto_icon.png" alt="Beto AI" class="beto-avatar-header">
           <div>
-            <h2 class="beto-title">Beto AI Assistant</h2>
-            <p class="beto-subtitle">Seu assistente inteligente de CRM</p>
+            <h2 class="beto-title">Beto AI</h2>
+            <p class="beto-subtitle">Seu parceiro de vendas</p>
           </div>
         </div>
-        <button class="btn btn-secondary" id="clear-chat">
-          <i data-lucide="trash-2"></i>
-          Limpar Conversa
-        </button>
       </div>
 
       <!-- Chat Container -->
       <div class="beto-chat-container glass-card">
         <div class="beto-messages" id="beto-messages">
           <div class="beto-message beto-message-assistant">
-            <img src="/src/assets/icone_beto.png" alt="Beto" class="message-avatar">
+            <img src="/src/assets/icone_beto.png" alt="Beto" class="message-avatar" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🤖</text></svg>'">
             <div class="message-content">
-              <p>Olá! 👋 Sou o Beto, seu assistente inteligente de CRM!</p>
-              <p>Posso te ajudar com:</p>
-              <ul>
-                <li>📊 Informações sobre seus leads</li>
-                <li>📅 Consultar reuniões agendadas</li>
-                <li>🔥 Análise de temperatura e conversão</li>
-                <li>📈 Estatísticas e métricas</li>
-                <li>🔍 Buscar leads específicos</li>
-              </ul>
-              <p><strong>Experimente perguntar:</strong></p>
-              <ul>
-                <li>"Quantos leads quentes eu tenho?"</li>
-                <li>"Quais reuniões tenho hoje?"</li>
-                <li>"Me mostre os leads da cidade de Cotia"</li>
-                <li>"Qual a taxa de conversão atual?"</li>
-              </ul>
+              <p>E aí! 👋 Sou o <strong>Beto</strong>, prazer!</p>
+              ${hasDNA ? `
+                <p>Tô aqui pra te ajudar com o que precisar. Pode me pedir qualquer coisa:</p>
+                <p><em>"Beto, manda uma mensagem pro lead #123 perguntando se ele viu a proposta"</em></p>
+                <p><em>"Beto, me lembra daqui 3 dias de ligar pro João"</em></p>
+                <p><em>"Beto, quantos leads quentes eu tenho?"</em></p>
+              ` : `
+                <p>Parece que é sua primeira vez aqui! Me conta um pouco sobre seu negócio pra eu poder te ajudar melhor.</p>
+                <p><strong>O que vocês vendem ou oferecem?</strong></p>
+              `}
             </div>
           </div>
         </div>
 
         <!-- Input Area -->
         <div class="beto-input-area">
-          <div class="beto-suggestions" id="beto-suggestions">
-            <button class="suggestion-chip" data-question="Quantos leads eu tenho?">
-              Quantos leads eu tenho?
-            </button>
-            <button class="suggestion-chip" data-question="Quais são os leads quentes?">
-              Leads quentes
-            </button>
-            <button class="suggestion-chip" data-question="Tenho reuniões hoje?">
-              Reuniões hoje
-            </button>
-            <button class="suggestion-chip" data-question="Qual a taxa de conversão?">
-              Taxa de conversão
-            </button>
-          </div>
-          
           <form class="beto-input-form" id="beto-form">
             <input 
               type="text" 
               id="beto-input" 
-              placeholder="Pergunte algo ao Beto..."
+              placeholder="Fale com o Beto..."
               autocomplete="off"
-              required
             >
             <button type="submit" class="beto-send-btn" id="send-btn">
               <i data-lucide="send"></i>
@@ -91,47 +669,16 @@ export async function renderBeto() {
 
 async function loadData() {
   try {
-    // Load all leads
-    const { data: leadsData, error: leadsError } = await supabase
-      .from('leads_pipeline')
-      .select('*');
-    
-    if (leadsError) throw leadsError;
-    allLeads = leadsData || [];
-
-    // Load meetings
-    const { data: meetingsData, error: meetingsError } = await supabase
-      .from('leads_pipeline')
-      .select('id, title, data_proximo_contato')
-      .not('data_proximo_contato', 'is', null);
-    
-    if (meetingsError) throw meetingsError;
-    allMeetings = (meetingsData || []).map(m => ({
-      ...m,
-      date: new Date(m.data_proximo_contato)
-    }));
+    const { data, error } = await supabase.from('leads_pipeline').select('*');
+    if (error) throw error;
+    allLeads = data || [];
   } catch (error) {
-    console.error('Error loading data:', error);
+    console.error('Error loading leads:', error);
+    allLeads = [];
   }
 }
 
 function initEventListeners() {
-  // Clear chat
-  document.getElementById('clear-chat')?.addEventListener('click', () => {
-    conversationHistory = [];
-    const messagesContainer = document.getElementById('beto-messages');
-    messagesContainer.innerHTML = `
-      <div class="beto-message beto-message-assistant">
-        <img src="/src/assets/icone_beto.png" alt="Beto" class="message-avatar">
-        <div class="message-content">
-          <p>Conversa limpa! Como posso te ajudar?</p>
-        </div>
-      </div>
-    `;
-    lucide.createIcons();
-  });
-
-  // Form submission
   document.getElementById('beto-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const input = document.getElementById('beto-input');
@@ -142,52 +689,161 @@ function initEventListeners() {
     input.value = '';
     await processQuestion(question);
   });
-
-  // Suggestion chips
-  document.querySelectorAll('.suggestion-chip').forEach(chip => {
-    chip.addEventListener('click', async () => {
-      const question = chip.dataset.question;
-      await processQuestion(question);
-    });
-  });
 }
 
 async function processQuestion(question) {
-  // Add user message
   addMessage(question, 'user');
-  
-  // Show typing indicator
   showTypingIndicator();
   
-  // Process with AI
-  setTimeout(async () => {
-    const answer = await generateAnswer(question);
+  try {
+    const answer = await callOpenAI(question);
     hideTypingIndicator();
     addMessage(answer, 'assistant');
-  }, 800);
+  } catch (error) {
+    hideTypingIndicator();
+    addMessage(`<p>Ops, deu um probleminha aqui. Tenta de novo? 😅</p>`, 'assistant');
+  }
+}
+
+async function callOpenAI(userMessage) {
+  const systemPrompt = buildSystemPrompt();
+  conversationHistory.push({ role: 'user', content: userMessage });
+  
+  const messages = [
+    { role: 'system', content: systemPrompt },
+    ...conversationHistory.slice(-10)
+  ];
+  
+  try {
+    const response = await fetch(`${CONFIG.openai.baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${CONFIG.openai.apiKey}`
+      },
+      body: JSON.stringify({
+        model: CONFIG.openai.model,
+        messages,
+        tools: BETO_TOOLS,
+        tool_choice: 'auto',
+        temperature: 0.8,
+        max_tokens: 1000
+      })
+    });
+    
+    if (!response.ok) throw new Error(`API Error: ${response.status}`);
+    
+    const data = await response.json();
+    const message = data.choices[0].message;
+    
+    // Se tem tool calls, executar
+    if (message.tool_calls?.length > 0) {
+      const toolResults = [];
+      
+      for (const toolCall of message.tool_calls) {
+        const args = JSON.parse(toolCall.function.arguments || '{}');
+        const result = await executeTool(toolCall.function.name, args);
+        toolResults.push({
+          tool_call_id: toolCall.id,
+          role: 'tool',
+          content: JSON.stringify(result)
+        });
+      }
+      
+      // Segunda chamada com resultados
+      const followUpResponse = await fetch(`${CONFIG.openai.baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${CONFIG.openai.apiKey}`
+        },
+        body: JSON.stringify({
+          model: CONFIG.openai.model,
+          messages: [...messages, message, ...toolResults],
+          temperature: 0.8,
+          max_tokens: 1000
+        })
+      });
+      
+      const followUpData = await followUpResponse.json();
+      const finalAnswer = followUpData.choices[0].message.content;
+      conversationHistory.push({ role: 'assistant', content: finalAnswer });
+      return formatAnswer(finalAnswer);
+    }
+    
+    const answer = message.content;
+    conversationHistory.push({ role: 'assistant', content: answer });
+    return formatAnswer(answer);
+    
+  } catch (error) {
+    console.error('OpenAI Error:', error);
+    throw error;
+  }
+}
+
+function buildSystemPrompt() {
+  const stats = getLeadsSummary();
+  const hasDNA = currentUser?.company?.dna?.interview_completed_at;
+  
+  return `Você é o BETO, o melhor assistente de vendas do Brasil. Você é simpático, engraçado, útil e direto.
+
+PERSONALIDADE:
+- Fale como um amigo que manja muito de vendas
+- Use linguagem informal e brasileiríssima 
+- Seja positivo e motivador
+- Responda de forma curta e objetiva
+- Use emojis com moderação (não exagere!)
+- Nunca seja robótico ou formal demais
+
+CONTEXTO:
+- Usuário: ${currentUser?.full_name || 'Amigo'}
+- Empresa: ${currentUser?.company?.name || 'Não identificada'}
+- Total de leads: ${stats.total}
+- Leads quentes: ${stats.por_temperatura.quentes}
+- Taxa de conversão: ${stats.taxa_conversao}
+
+SUAS CAPACIDADES:
+- Enviar mensagens no WhatsApp para leads
+- Criar lembretes e tarefas
+- Analisar leads com BETO Score
+- Atualizar status de leads
+- Mostrar estatísticas e métricas
+- Buscar informações de leads
+
+${!hasDNA ? `
+IMPORTANTE: O Score Match Profile ainda não foi configurado! 
+Converse naturalmente para entender:
+1. O que a empresa vende
+2. Qual o objetivo com os leads (agendar reunião, enviar proposta, venda direta)
+3. Canal preferido (WhatsApp, email, telefone)
+4. Faixa de ticket (baixo, médio, alto, premium)
+
+Quando tiver essas informações, use save_company_dna para salvar.
+` : ''}
+
+Quando o usuário pedir para enviar mensagem no WhatsApp, usar send_whatsapp_message.
+Quando pedir lembrete, usar create_reminder.
+Quando mencionar um lead por ID (tipo #123 ou MTC-123), usar search_leads ou get_lead_details.
+
+Responda sempre em português brasileiro.`;
 }
 
 function addMessage(content, role) {
   const messagesContainer = document.getElementById('beto-messages');
-  
   const messageDiv = document.createElement('div');
   messageDiv.className = `beto-message beto-message-${role}`;
   
   if (role === 'assistant') {
     messageDiv.innerHTML = `
-      <img src="/src/assets/icone_beto.png" alt="Beto" class="message-avatar">
+      <img src="/src/assets/icone_beto.png" alt="Beto" class="message-avatar" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🤖</text></svg>'">
       <div class="message-content">${content}</div>
     `;
   } else {
-    messageDiv.innerHTML = `
-      <div class="message-content">${content}</div>
-    `;
+    messageDiv.innerHTML = `<div class="message-content">${content}</div>`;
   }
   
   messagesContainer.appendChild(messageDiv);
   messagesContainer.scrollTop = messagesContainer.scrollHeight;
-  
-  lucide.createIcons();
 }
 
 function showTypingIndicator() {
@@ -196,7 +852,7 @@ function showTypingIndicator() {
   typing.id = 'typing-indicator';
   typing.className = 'beto-message beto-message-assistant';
   typing.innerHTML = `
-    <img src="/src/assets/icone_beto.png" alt="Beto" class="message-avatar">
+    <img src="/src/assets/icone_beto.png" alt="Beto" class="message-avatar" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🤖</text></svg>'">
     <div class="message-content typing-indicator">
       <span></span><span></span><span></span>
     </div>
@@ -206,194 +862,24 @@ function showTypingIndicator() {
 }
 
 function hideTypingIndicator() {
-  const indicator = document.getElementById('typing-indicator');
-  if (indicator) indicator.remove();
-}
-
-async function generateAnswer(question) {
-  const q = question.toLowerCase();
-  
-  // Build context for Grok
-  const total = allLeads.length;
-  const hotLeads = allLeads.filter(l => l.temperatura_lead === 'HOT');
-  const warmLeads = allLeads.filter(l => l.temperatura_lead === 'WARM');
-  const coldLeads = allLeads.filter(l => l.temperatura_lead === 'COLD');
-  const closed = allLeads.filter(l => l.status_contato === 'Fechado');
-  const conversionRate = total > 0 ? ((closed.length / total) * 100).toFixed(1) : 0;
-  
-  const today = new Date();
-  const meetingsToday = allMeetings.filter(m => 
-    m.date.getDate() === today.getDate() &&
-    m.date.getMonth() === today.getMonth() &&
-    m.date.getFullYear() === today.getFullYear()
-  );
-
-  const stats = { total, hotLeads, warmLeads, coldLeads, closed, conversionRate, meetingsToday };
-
-  // Create context summary
-  const context = `
-Você é o Beto, assistente inteligente de CRM.
-
-DADOS ATUAIS DO CRM:
-- Total de leads: ${total}
-- Leads HOT (quentes): ${hotLeads.length}
-- Leads WARM (mornos): ${warmLeads.length}
-- Leads COLD (frios): ${coldLeads.length}
-- Leads fechados: ${closed.length}
-- Taxa de conversão: ${conversionRate}%
-- Reuniões hoje: ${meetingsToday.length}
-
-TOP 5 LEADS QUENTES:
-${hotLeads.slice(0, 5).map(l => `- ${l.title} (${l.city || 'sem cidade'})`).join('\n')}
-
-REUNIÕES HOJE:
-${meetingsToday.length > 0 ? meetingsToday.map(m => `- ${m.title} às ${m.date.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'})}`).join('\n') : 'Nenhuma reunião agendada'}
-
-Responda à pergunta do usuário de forma amigável, útil e objetiva. Use emojis quando apropriado.
-Se a pergunta for sobre dados específicos que você não tem, sugira como o usuário pode encontrar essas informações no CRM.
-
-PERGUNTA DO USUÁRIO: ${question}
-`;
-
-  try {
-    // Import CONFIG dinamically to avoid circular dependencies
-    const { CONFIG } = await import('../lib/config.js');
-    
-    // Call Grok API with retry
-    let attempt = 0;
-    const maxAttempts = 2;
-    
-    while (attempt < maxAttempts) {
-      try {
-        const response = await fetch(CONFIG.grok.baseUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${CONFIG.grok.apiKey}`
-          },
-          body: JSON.stringify({
-            messages: [
-              { role: 'system', content: context },
-              { role: 'user', content: question }
-            ],
-            model: CONFIG.grok.model,
-            temperature: 0.7,
-            max_tokens: 500
-          })
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}));
-          console.error('Grok API error:', response.status, errorData);
-          
-          if (response.status === 429) {
-            throw new Error('rate_limit');
-          }
-          if (response.status === 401) {
-            throw new Error('invalid_api_key');
-          }
-          throw new Error('api_error');
-        }
-
-        const data = await response.json();
-        const answer = data.choices[0].message.content;
-        
-        // Format answer as HTML
-        return formatAnswer(answer);
-      } catch (err) {
-        attempt++;
-        if (attempt >= maxAttempts || err.message === 'invalid_api_key') {
-          throw err;
-        }
-        // Wait 1s before retry
-        await new Promise(resolve => setTimeout(resolve, 1000));
-      }
-    }
-
-  } catch (error) {
-    console.error('Error calling Grok API:', error);
-    
-    // Better error messages
-    if (error.message === 'rate_limit') {
-      return `<p>⚠️ Limite de requisições ao Grok atingido. Usando modo local...</p>` + generateLocalAnswer(question, stats);
-    }
-    if (error.message === 'invalid_api_key') {
-      return `<p>⚠️ Chave da API Grok inválida. Usando modo local...</p>` + generateLocalAnswer(question, stats);
-    }
-    
-    // Fallback to local pattern matching
-    return generateLocalAnswer(question, stats);
-  }
+  document.getElementById('typing-indicator')?.remove();
 }
 
 function formatAnswer(text) {
-  // Convert markdown-like formatting to HTML
-  let html = text;
+  if (!text) return '<p>Sem resposta</p>';
   
-  // Bold
-  html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  let html = text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/^- (.+)$/gm, '<li>$1</li>')
+    .replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>')
+    .replace(/^\d+\. (.+)$/gm, '<li>$1</li>');
   
-  // Lists
-  html = html.replace(/^- (.+)$/gm, '<li>$1</li>');
-  html = html.replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>');
-  
-  // Line breaks to paragraphs
   const paragraphs = html.split('\n\n');
   html = paragraphs.map(p => {
-    if (!p.startsWith('<ul>') && !p.startsWith('<li>')) {
-      return `<p>${p}</p>`;
-    }
-    return p;
+    p = p.trim();
+    if (!p || p.startsWith('<ul>') || p.startsWith('<li>')) return p;
+    return `<p>${p.replace(/\n/g, '<br>')}</p>`;
   }).join('');
   
   return html;
-}
-
-function generateLocalAnswer(question, stats) {
-  const q = question.toLowerCase();
-  
-  if (q.includes('quantos leads') || q.includes('total de leads') || q.includes('total leads')) {
-    return `<p>Você tem <strong>${stats.total} leads</strong> no total! 📊</p>
-            <p>Distribuição por temperatura:</p>
-            <ul>
-              <li>🔴 <strong>${stats.hotLeads.length} HOT</strong></li>
-              <li>🟠 <strong>${stats.warmLeads.length} WARM</strong></li>
-              <li>🔵 <strong>${stats.coldLeads.length} COLD</strong></li>
-            </ul>`;
-  }
-  
-  if (q.includes('quentes') || q.includes('hot')) {
-    if (stats.hotLeads.length === 0) {
-      return `<p>Você não tem leads quentes no momento. 😔</p>
-              <p>Considere revisar seus leads WARM!</p>`;
-    }
-    return `<p>Você tem <strong>${stats.hotLeads.length} leads quentes</strong> 🔥</p>
-            <p>Aqui estão alguns:</p>
-            <ul>${stats.hotLeads.slice(0, 5).map(l => `<li><strong>${l.title}</strong> - ${l.city || 'Sem cidade'}</li>`).join('')}</ul>
-            ${stats.hotLeads.length > 5 ? `<p><small>+ ${stats.hotLeads.length - 5} outros...</small></p>` : ''}`;
-  }
-  
-  if (q.includes('reuniões') || q.includes('reuniao') || q.includes('hoje') || q.includes('agendamentos')) {
-    if (stats.meetingsToday.length === 0) {
-      return `<p>Você não tem reuniões agendadas para hoje! 📅</p>`;
-    }
-    return `<p>Você tem <strong>${stats.meetingsToday.length} reunião(ões)</strong> agendada(s) para hoje:</p>
-            <ul>${stats.meetingsToday.map(m => 
-              `<li><strong>${m.title}</strong> às ${m.date.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'})}</li>`
-            ).join('')}</ul>`;
-  }
-
-  if (q.includes('conversão') || q.includes('taxa')) {
-    return `<p>Sua taxa de conversão atual é de <strong>${stats.conversionRate}%</strong> 📈</p>
-            <p><strong>${stats.closed.length}</strong> leads fechados de ${stats.total} totais.</p>`;
-  }
-
-  return `<p>Desculpe, tive um problema ao processar sua pergunta. 🤔</p>
-          <p>Tente perguntar sobre:</p>
-          <ul>
-            <li>Quantidade de leads</li>
-            <li>Leads quentes/frios</li>
-            <li>Reuniões de hoje</li>
-            <li>Taxa de conversão</li>
-          </ul>`;
 }

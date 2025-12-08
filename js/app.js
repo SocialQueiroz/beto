@@ -1,18 +1,23 @@
 import { AuthService } from './services/AuthService.js';
 import { renderLogin } from './pages/Login.js';
-import { renderSidebar } from './components/Sidebar.js?v=29';
-import { renderLeadsList } from './pages/LeadsList.js?v=29';
-import { renderPipeline } from './pages/Pipeline.js?v=29';
-import { renderTasks } from './pages/Tasks.js?v=29';
-import { renderContracts } from './pages/Contracts.js?v=29';
-import { renderFinance } from './pages/Finance.js?v=29';
-import { renderCalendar } from './pages/Calendar.js?v=29';
-import { renderAnalytics } from './pages/Analytics.js?v=29';
-import { renderBeto } from './pages/Beto.js?v=29';
-import { renderSettings } from './pages/Settings.js?v=29';
-import { renderTeam } from './pages/Team.js?v=29';
+import { renderSidebar } from './components/Sidebar.js?v=31';
+import { renderLeadsList } from './pages/LeadsList.js?v=31';
+import { renderPipeline } from './pages/Pipeline.js?v=31';
+import { renderTasks } from './pages/Tasks.js?v=31';
+import { renderContracts } from './pages/Contracts.js?v=31';
+import { renderFinance } from './pages/Finance.js?v=31';
+import { renderCalendar } from './pages/Calendar.js?v=31';
+import { renderAnalytics } from './pages/Analytics.js?v=31';
+import { renderBeto } from './pages/Beto.js?v=31';
+import { renderSettings } from './pages/Settings.js?v=31';
+import { renderTeam } from './pages/Team.js?v=31';
+import { renderIntegrations } from './pages/Integrations.js';
+import { checkImpersonation } from './components/ImpersonationBanner.js';
+import { renderOnboarding, checkNeedsOnboarding } from './pages/Onboarding.js';
+import { renderGoalInterview, needsGoalInterview } from './pages/GoalInterview.js';
+import { renderCampaigns } from './pages/Campaigns.js';
 
-// Router Configuration
+// Router Configuration (Rotas normais)
 const routes = {
   '/': renderLeadsList,
   '/pipeline': renderPipeline,
@@ -23,19 +28,56 @@ const routes = {
   '/analytics': renderAnalytics,
   '/team': renderTeam,
   '/beto': renderBeto,
-  '/settings': renderSettings
+  '/settings': renderSettings,
+  '/integrations': renderIntegrations,
+  '/goal-interview': renderGoalInterview,
+  '/campaigns': renderCampaigns
 };
 
-function router() {
+
+
+async function router() {
   const appContainer = document.getElementById('app-container');
   const app = document.getElementById('app');
+  const path = window.location.hash.slice(1) || '/';
+  
+  // =====================================================
+  // ROTAS DE ADMIN (Super Admin)
+  // =====================================================
+  if (path.startsWith('/admin')) {
+    try {
+      const user = AuthService.getCurrentUser();
+      const isSuperAdmin = user?.email?.toLowerCase() === 'social.queirozz@gmail.com';
+      
+      if (!isSuperAdmin) {
+        window.location.hash = '#/';
+        return;
+      }
+      
+      appContainer.style.display = 'none';
+      app.style.display = 'flex';
+      renderSidebar();
+      
+      // Sempre carregar o dashboard (tudo é feito com modais)
+      const { renderAdminDashboard } = await import('./pages/admin/AdminDashboard.js');
+      await renderAdminDashboard();
+      
+      if (window.lucide) window.lucide.createIcons();
+      return;
+    } catch (error) {
+      console.error('Erro ao carregar módulo admin:', error);
+      window.location.hash = '#/';
+    }
+  }
+  
+  // =====================================================
+  // AUTH GUARD: Se não estiver autenticado, força o Login
+  // =====================================================
   const isAuthenticated = AuthService.isAuthenticated();
   
-  // 🔒 AUTH GUARD: Se não estiver autenticado, força o Login
   if (!isAuthenticated) {
-    // Se tentar acessar qualquer rota interna, limpa o hash
-    if (window.location.hash && window.location.hash !== '#/login') {
-      window.history.replaceState(null, null, ' '); // Remove o hash da URL
+    if (path !== '/login') {
+      window.history.replaceState(null, null, ' ');
     }
 
     appContainer.style.display = 'block';
@@ -44,17 +86,28 @@ function router() {
     return;
   }
 
-  // Se estiver autenticado, mostra o App
+  // =====================================================
+  // VERIFICAR SE PRECISA DE ONBOARDING
+  // =====================================================
+  if (checkNeedsOnboarding() && path !== '/onboarding') {
+    appContainer.style.display = 'block';
+    app.style.display = 'none';
+    renderOnboarding();
+    return;
+  }
+
+  // =====================================================
+  // USUÁRIO AUTENTICADO
+  // =====================================================
   appContainer.style.display = 'none';
   app.style.display = 'flex';
 
-  // Roteamento
-  const path = window.location.hash.slice(1) || '/';
-  
-  // Se tentar acessar rota inválida, vai para Home
+  // Verificar banner de impersonação
+  checkImpersonation();
+
+  // Roteamento normal
   const renderPage = routes[path] || routes['/'];
   
-  // Renderiza Sidebar e Página
   renderSidebar();
   renderPage();
 }

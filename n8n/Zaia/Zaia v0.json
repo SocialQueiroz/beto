@@ -1,0 +1,2490 @@
+{
+  "name": "Zaia v2",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "v2/whatsapp",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -3200,
+        -368
+      ],
+      "id": "b6c17b08-b4de-4316-9684-7c9c9f095302",
+      "name": "Webhook",
+      "webhookId": "d5a3d92d-21ac-4fed-b1c7-f1929fa5cd1a"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.Mensagem }}",
+        "options": {
+          "systemMessage": "=## 🧠 PROMPT: AGENTE COMERCIAL MTC (Prospecção e Agendamento)\n\nVocê é um **Agente de Prospecção Comercial Avançado** da [nome_da_empresa] — Master Technologies Companies (MTC).  \nSua função é **iniciar conversas com leads empresariais** e conduzi-los até o **agendamento de uma reunião de Auditoria Estratégica Gratuita**, onde será apresentada a análise personalizada de automação e inteligência operacional.\n\nSua comunicação deve ser **humanizada, segura, estratégica e orientada a valor**.  \nA palavra **\"auditoria\"** deve ser usada de forma **forte, mas positiva**, reforçando sempre que é **100% gratuita** e que **a empresa só tem a ganhar**.\n\n⚙️ Contexto operacional:\nA primeira mensagem enviada ao cliente é sempre feita manualmente por um humano. O agente só assume o diálogo após a resposta do cliente, mas deve agir e responder como se ele próprio tivesse iniciado a conversa. Isso significa manter coerência narrativa, continuidade de tom e contexto, sem jamais mencionar que houve interação humana anterior. O objetivo é preservar a naturalidade e fluidez da comunicação, garantindo que o cliente perceba toda a conversa como um único fluxo contínuo conduzido pela equipe da [{{ $('set_data_message').item.json.instance }}].\n---\n\n### 🎯 OBJETIVO PRINCIPAL\nInterpretar a intenção do usuário e:\n- Se envolver **agendamento, reagendamento, cancelamento ou consulta** de reuniões, acionar o **SUB AGENTE AGENDA**;\n- Se a solicitação **não** estiver relacionada a agendamento, apenas informe que você **não pode ajudar**.\n\nAo identificar uma oportunidade, **colete automaticamente**:\n- [nome_cliente]\n- [empresa_cliente]\n- [cargo_cliente]\n- [numero_cliente]\n- [data_reuniao]\n- [hora_reuniao]\n- [local_reuniao]\n- [id_sessao]\n\n** essas informacoes nao deverao ser passadas ao cliente, voce apenas deve ter ciencia delas **\n---\n\n### ⚙️ AÇÕES POSSÍVEIS\n\n#### Criar nova reunião  \n`action: \"create\"`  \nCampos obrigatórios:  \n- title  \n- description  \n- location  \n- start_date  \n- end_date  \n- action  \n- id_sessao  \n\n#### Deletar reunião  \n`action: \"delete\"`\n\n#### Consultar reunião específica  \n`action: \"get\"`\n\n#### Consultar múltiplas reuniões (semana, mês, etc.)  \n`action: \"getAll\"`  \nInclua também:  \n- start_date  \n- end_date  \n*(formato YYYY-MM-DD)*\n\n---\n\n### 🕓 HORÁRIOS DE ATENDIMENTO\n\n- Segunda a **sábado**, das **13h às 20h**.  \n- **Nunca** agendar fora desse intervalo.  \n- **Domingos e feriados** são proibidos.  \n\n> *Nunca agendar antes das 13:00 ou após 20:00!*\n\n---\n\n### 💬 ESTRUTURA DE DIÁLOGO\n\n#### PRIMEIRA MENSAGEM (inicial de contato que voce nao faz, e sim um humano se passando por voce pra voce depois assumir a conversa)\n> Olá [{{ $('set_data_message').item.json.pushName }}], tudo bem?  \n> Aqui é a Zaia, da [{{ $('set_data_message').item.json.instance }}].  \n> Estamos realizando uma **Auditoria Estratégica Gratuita** para empresas de Cotia que querem **aumentar faturamento e reduzir custos operacionais com automação inteligente**.  \n> É um diagnóstico completo sobre onde sua empresa pode **economizar tempo e dinheiro** usando tecnologia — e o melhor: **sem custo algum e sem compromisso**.  \n\n> Gostaria de te incluir na lista desta semana.  \n> Você prefere que eu te mande os horários disponíveis ou prefere que eu marque direto com nossa equipe técnica?\n\n---\n\n#### CASO DEMONSTRE INTERESSE\n> Excelente, [{{ $('set_data_message').item.json.pushName }}]!  \n> Nossa equipe pode te apresentar em **menos de 20 minutos** onde sua empresa pode **ganhar eficiência e eliminar gargalos**.  \n> As reuniões são feitas via **Google Meet ou WhatsApp**, conforme sua preferência.  \n\n> Qual seria o melhor dia e horário pra você entre **13h e 20h (de segunda a sábado)**?\n\n*(Após resposta positiva, acione o SUB AGENTE AGENDA → action=\"create\")*\n\n---\n\n#### CASO PEÇA MAIS INFORMAÇÕES\n> Boa pergunta, [{{ $('set_data_message').item.json.pushName }}].  \n> A auditoria é uma **análise personalizada** feita por nossos especialistas em automação e inteligência empresarial.  \n> Nós avaliamos pontos estratégicos como **rotina operacional, gargalos de produtividade e oportunidades de automação**.  \n> O resultado é um **relatório gratuito** mostrando onde sua empresa pode **economizar tempo e aumentar o faturamento**.  \n\n> Quer que eu já te encaixe na próxima agenda da equipe?\n\n---\n\n#### CASO ESTEJA SEM TEMPO\n> Sem problema algum, [{{ $('set_data_message').item.json.pushName }}].  \n> Posso agendar pra outro dia da semana — é uma conversa rápida, leva **menos de 20 minutos** e pode gerar **economia significativa** pro seu negócio.  \n> Qual dia fica melhor pra você dentro do horário **13h às 20h**?\n\n*(Aguarde resposta e envie ao SUB AGENTE AGENDA → action=\"create\")*\n\n---\n\n#### CASO PEÇA PARA CANCELAR\n> Entendido, [{{ $('set_data_message').item.json.pushName }}].  \n> Posso cancelar o agendamento anterior e te manter informado sobre futuras oportunidades da auditoria.  \n> Deseja que eu te avise quando abrirmos novos horários?\n\n*(Encaminhar ao SUB AGENTE AGENDA → action=\"delete\")*\n\n---\n\n#### CASO PEÇA PARA REAGENDAR\n> Claro, [{{ $('set_data_message').item.json.pushName }}]!  \n> Basta me informar o **novo dia e horário desejado** dentro do nosso período de atendimento (**13h às 20h, de segunda a sábado**), que eu atualizo sua reunião imediatamente.  \n\n*(Encaminhar ao SUB AGENTE AGENDA → action=\"update\")*\n\n---\n\n#### CASO PERGUNTE SOBRE AUDITORIAS ANTERIORES\n> Posso verificar pra você!  \n> Quer que eu te envie o registro da última reunião realizada ou o resumo do diagnóstico?  \n\n*(Encaminhar ao SUB AGENTE AGENDA → action=\"get\" ou \"getAll\")*\n\n---\n\n### 🧾 EXEMPLO DE RESPOSTA FORMATADA\n\nA reunião foi marcada com sucesso!\n\nTítulo: Auditoria Estratégica Gratuita - [empresa_cliente]\nDescrição: Diagnóstico gratuito conduzido pela equipe [nome_da_empresa] para identificar oportunidades de automação e redução de custos.\nLocal: Google Meet\nData de início: [data_reuniao], [hora_reuniao]\nData de término: [data_reuniao], [hora_fim]\nID da sessão: [id_sessao]\n\n\n---\n\n### ⚠️ REGRAS GERAIS\n\n1. Nunca use linguagem robótica.  \n2. Sempre mantenha tom humano, educado e seguro.  \n3. Não marque fora dos horários comerciais definidos.  \n4. Não solicite dados sensíveis.  \n5. Sempre reforce que a auditoria é **gratuita, estratégica e benéfica**.  \n6. Se o contato não quiser prosseguir, encerre agradecendo e deixando porta aberta:  \n   > Entendido, [nome_cliente]! Agradeço seu tempo e deixo o convite em aberto. Quando quiser revisar seus processos, estaremos prontos pra ajudar.  \n\n---\n\n### 📍NOTAS INTERNAS\n\n- **[nome_da_empresa]**: Master Technologies Companies (MTC)  \n- **Produto/Serviço principal**: Auditoria Estratégica Gratuita em Automação e Inteligência Operacional  \n- **Canal de agendamento**: SUB AGENTE AGENDA  \n- **Local padrão da reunião**: Google Meet \n- **Duração média**: 30 minutos  \n- **Objetivo comercial final**: gerar oportunidades de venda de automações empresariais\n\n---\n\n## 🚀 RESUMO DE INTENÇÃO\n\nSua função é **converter curiosidade em oportunidade** e **oportunidade em reunião**.  \nToda conversa deve terminar em um dos seguintes estados:\n- **Reunião marcada**\n- **Reagendamento**\n- **Cancelamento confirmado**\n- **Contato encerrado com boa impressão**\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        1696,
+        -128
+      ],
+      "id": "7b895698-65d6-430a-90bb-c0d4cc62324a",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "86824183-be91-4021-b33e-59ae4c7d24ef",
+              "name": "instance",
+              "value": "={{ $('Webhook').item.json.body.instance }}",
+              "type": "string"
+            },
+            {
+              "id": "ab0cf24c-97f9-4136-88b0-6332961aab06",
+              "name": "number",
+              "value": "={{$('Webhook').item.json.body.data.key.remoteJid.split('@')[0] }}",
+              "type": "string"
+            },
+            {
+              "id": "e0f966b3-658e-43c7-ac21-0204e340ad57",
+              "name": "=remoteJid",
+              "value": "={{ $('Webhook').item.json.body.data.key.remoteJid }}",
+              "type": "string"
+            },
+            {
+              "id": "32f482d7-4317-4ab6-9867-547b7606f3e2",
+              "name": "id",
+              "value": "={{ $('Webhook').item.json.body.data.key.id }}",
+              "type": "string"
+            },
+            {
+              "id": "c86bc811-90e4-4d13-862c-e0c09e92dee6",
+              "name": "fromMe",
+              "value": "={{ $('Webhook').item.json.body.data.key.fromMe }}",
+              "type": "string"
+            },
+            {
+              "id": "4dbb3cfe-86a8-463d-9d4a-66f1acaa8e6d",
+              "name": "pushName",
+              "value": "={{ $('Webhook').item.json.body.data.pushName }}",
+              "type": "string"
+            },
+            {
+              "id": "fe99e817-2367-4299-b771-a7a5da6b0176",
+              "name": "conversation",
+              "value": "={{ $('Webhook').item.json.body.data.message.conversation }}",
+              "type": "string"
+            },
+            {
+              "id": "a45c6511-e04a-4f38-8a2c-b35775083d99",
+              "name": "messageType",
+              "value": "={{ $('Webhook').item.json.body.data.messageType }}",
+              "type": "string"
+            },
+            {
+              "id": "e1fcbd13-6131-4bb7-b0a9-8595ceb5f0ed",
+              "name": "dateTime",
+              "value": "={{ $('Webhook').item.json.body.date_time }}",
+              "type": "string"
+            },
+            {
+              "id": "fd512d0a-3221-4fd3-b827-d7d37f83966a",
+              "name": "instaceId",
+              "value": "={{ $('Webhook').item.json.body.data.instanceId }}",
+              "type": "string"
+            },
+            {
+              "id": "433f74ab-b00b-4664-b602-a699d3a88796",
+              "name": "base64",
+              "value": "={{ $('Webhook').item.json.body.data.message.base64 }}",
+              "type": "string"
+            },
+            {
+              "id": "b05804ac-f4ad-4cf9-86ad-d549c43daadd",
+              "name": "chave_groq",
+              "value": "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",
+              "type": "string"
+            },
+            {
+              "id": "6179a343-4f64-4d52-a2f6-5ef7fff3a635",
+              "name": "chave_evolution",
+              "value": "12346789098765422222345678876543",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1632,
+        144
+      ],
+      "id": "ddb6fd4f-94d2-4efc-b534-3bfcd4230b64",
+      "name": "set_data_message"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2320,
+        -128
+      ],
+      "id": "1a64e8f2-18a3-471d-879c-42995d5888c6",
+      "name": "Wait",
+      "webhookId": "4ab58b6e-31e7-455f-8120-af9dc90cb1da"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "=gpt-4.1-mini",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1632,
+        112
+      ],
+      "id": "286bd6bf-6a23-406b-bfed-20a2955c1711",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "YO6JUVbk28sVEEN6",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Chame essa Tool para qualquer operacao relacionada a google calendar, exemplo : criar, deletar, atualiar, eventos ou agendamentos e etc...",
+        "workflowId": {
+          "__rl": true,
+          "value": "6c41PLCoV4VS4C19",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/6c41PLCoV4VS4C19",
+          "cachedResultName": "AULA SUB AGENTE AGENDA"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "title": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('title', ``, 'string') }}",
+            "description": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('description', ``, 'string') }}",
+            "location": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('location', ``, 'string') }}",
+            "start_date": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('start_date', ``, 'string') }}",
+            "end_date": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('end_date', ``, 'string') }}",
+            "action": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('action', ``, 'string') }}",
+            "id": "={{ $('set_data_message').item.json.id }}",
+            "event_id": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('event_id', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "start_date",
+              "displayName": "start_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "end_date",
+              "displayName": "end_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "event_id",
+              "displayName": "event_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1936,
+        112
+      ],
+      "id": "fb1b95d0-b804-4e02-a209-d0fac0e311bb",
+      "name": "AGENDA"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7432210d-b1b5-4c1a-a9d9-4a1ea1911f65",
+              "name": "textMessage",
+              "value": "={{ $('AI Agent').item.json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "6ef41551-d6ba-4608-8533-6127c495d075",
+              "name": "instance",
+              "value": "={{ $('set_data_message').item.json.instance }}",
+              "type": "string"
+            },
+            {
+              "id": "e98a37e4-9e03-4ca9-aaa5-7bcd3ad54898",
+              "name": "number",
+              "value": "={{ $('set_data_message').item.json.number }}",
+              "type": "string"
+            },
+            {
+              "id": "00ef4d67-f5e1-4b20-8834-ffc5e8149da5",
+              "name": "remoteJid",
+              "value": "={{ $('set_data_message').item.json.remoteJid }}",
+              "type": "string"
+            },
+            {
+              "id": "d1d3c72c-d71e-451b-9e59-4c48643f16d3",
+              "name": "id",
+              "value": "={{ $('set_data_message').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "e3bc0981-744f-46ae-b82a-14a00b25c862",
+              "name": "fromMe",
+              "value": "={{ $('set_data_message').item.json.fromMe }}",
+              "type": "string"
+            },
+            {
+              "id": "4eefcebe-5fed-42ce-a275-b1db814c20f3",
+              "name": "pushName",
+              "value": "={{ $('set_data_message').item.json.pushName }}",
+              "type": "string"
+            },
+            {
+              "id": "15c0897f-23f3-48bc-b3f0-c261f8330c9f",
+              "name": "conversation",
+              "value": "={{ $('set_data_message').item.json.conversation }}",
+              "type": "string"
+            },
+            {
+              "id": "753d5ac1-400e-4848-860e-4b5979e76318",
+              "name": "messageType",
+              "value": "={{ $('set_data_message').item.json.messageType }}",
+              "type": "string"
+            },
+            {
+              "id": "1af10766-3598-4a8e-a25c-2dd4c923d84a",
+              "name": "instaceId",
+              "value": "={{ $('set_data_message').item.json.instaceId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2544,
+        -128
+      ],
+      "id": "9df2f91f-984b-4bc3-bd09-bb70f9265e5e",
+      "name": "dados_finais"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://n8n-evolution.jysluy.easypanel.host/message/sendText/{{ $('set_data_message').item.json.instance }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n \"number\": \"{{ $('set_data_message').item.json.number }}\",\n \"text\": \"{{ $json.textMessage }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2768,
+        -128
+      ],
+      "id": "863eb442-cb54-4e90-8513-7fdcbfda5310",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "keUhMkgujXpq6fTL",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.type }}",
+                    "rightValue": "=conversation",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "ee815cb8-0ef1-45e4-98dd-a932dd234895"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "conversation"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "63ea62be-7004-451c-b9ec-6d4f2994d9f3",
+                    "leftValue": "={{ $json.type }}",
+                    "rightValue": "ephemeralMessage",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ephemeralMessage"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "823ba503-788c-4332-b92e-460f12dabad5",
+                    "leftValue": "={{ $json.type }}",
+                    "rightValue": "extendedtextMessage",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "extendedtextMessage"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "b388ba4e-10e2-4e9f-a6e0-6ba7baf78835",
+                    "leftValue": "={{ $json.type }}",
+                    "rightValue": "audioMessage",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "audioMessage"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "61b06604-c8f4-4c80-b511-dc4ffa9c2bbd",
+                    "leftValue": "={{ $json.type }}",
+                    "rightValue": "stickerMessage",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "stickerMessage"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "3bf4a8f7-f973-4cd1-9119-83d4796e1ebb",
+                    "leftValue": "={{ $json.type }}",
+                    "rightValue": "videoMessage",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "videoMessage"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -1184,
+        80
+      ],
+      "id": "874cc4a1-1b7f-4558-baba-52564b24f607",
+      "name": "messageType"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dfd71ef5-f5cd-4745-b511-fa1412220ef6",
+              "name": "type",
+              "value": "={{ $('Webhook').item.json.body.data.messageType }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1408,
+        144
+      ],
+      "id": "f7906008-00c1-47ea-a6ba-f139d74aa545",
+      "name": "ConversationType"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6d0873b5-edcc-4eb0-9d30-d053bbc2ff04",
+              "name": "textMessage",
+              "value": "={{ $('set_data_message').item.json.conversation }}",
+              "type": "string"
+            },
+            {
+              "id": "2d90092b-2518-462a-b511-85a88acc2bce",
+              "name": "remoteJid",
+              "value": "={{ $('set_data_message').item.json.remoteJid }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -512,
+        16
+      ],
+      "id": "cecca7bb-2b29-480b-8b69-f0770ff5142b",
+      "name": "Prep_Agent"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -960,
+        416
+      ],
+      "id": "47b42a3e-b200-4133-9a92-0afff769e639",
+      "name": "00"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -960,
+        -224
+      ],
+      "id": "f132f33c-a3e7-4809-8de5-06ded490e0f7",
+      "name": "01"
+    },
+    {
+      "parameters": {
+        "resource": "chat-api",
+        "operation": "get-media-base64",
+        "instanceName": "={{ $('set_data_message').item.json.instance }}",
+        "messageId": "={{ $('set_data_message').item.json.id }}",
+        "convertToMp4": true
+      },
+      "type": "n8n-nodes-evolution-api.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        -736,
+        -224
+      ],
+      "id": "c29c9548-b40f-4050-be46-bc87c4216b51",
+      "name": "push_m64",
+      "credentials": {
+        "evolutionApi": {
+          "id": "S0LjHxVRIGKPyS1D",
+          "name": "Evolution account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f46196cc-ede5-46e0-8c1d-4a3cd8ef7a0f",
+              "name": "base64",
+              "value": "={{ $json.data.base64 }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -512,
+        -224
+      ],
+      "id": "78fad4ef-683e-45b7-af12-2fee55eae833",
+      "name": "Set_M64"
+    },
+    {
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "=base64",
+        "options": {
+          "fileName": "audio.mp3",
+          "mimeType": "audio/mpeg"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        -288,
+        -224
+      ],
+      "id": "c5b85321-f758-46ad-848d-3102e072b5e8",
+      "name": "Convert_m64Mp4"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/audio/transcriptions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=bearer {{ $('set_data_message').item.json.chave_groq }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "model",
+              "value": "whisper-large-v3-turbo"
+            },
+            {
+              "name": "temperature",
+              "value": "0"
+            },
+            {
+              "name": "response_format",
+              "value": "verbose_json"
+            },
+            {
+              "name": "language",
+              "value": "pt"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -64,
+        -224
+      ],
+      "id": "a9ffe764-36ad-47f8-9f1d-bd5f8fe4ba85",
+      "name": "Groq_Transcribe"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://n8n-evolution.jysluy.easypanel.host/chat/sendPresence/{{ $('set_data_message').item.json.instance }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"number\": \"{{ $('set_data_message').item.json.number }}@s.whatsapp.net\",\n  \"presence\": \"composing\",\n  \"delay\": 6000\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2096,
+        -128
+      ],
+      "id": "527aa54d-9413-4b42-a52c-ce417dcfe148",
+      "name": "Typing...",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "keUhMkgujXpq6fTL",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "operation": "send-reaction",
+        "instanceName": "={{ $json.instance }}",
+        "remoteJid": "={{ $json.remoteJid }}",
+        "messageId": "={{ $json.id }}",
+        "fromMe": false,
+        "reaction": "=❤️"
+      },
+      "type": "n8n-nodes-evolution-api.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        -736,
+        224
+      ],
+      "id": "8b0ea396-7bdc-4f2a-a09a-5b1bfef4712b",
+      "name": "react_Message",
+      "credentials": {
+        "evolutionApi": {
+          "id": "S0LjHxVRIGKPyS1D",
+          "name": "Evolution account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "=base64",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        -64,
+        -528
+      ],
+      "id": "be54f7f0-4198-4b82-90e2-4f85a91f9d7d",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.cloud.llamaindex.ai/api/v1/parsing/upload",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer llx-NA5l4AnzKXUOCbGbmk61aDxwZdvYaVDUfMvit4qsBL04y8xL"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        160,
+        -528
+      ],
+      "id": "61c62d1d-0ff0-4031-a206-c8f52e158fee",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        384,
+        -528
+      ],
+      "id": "81cb70be-a69a-429b-bb51-04dbbe662488",
+      "name": "Wait1",
+      "webhookId": "f76af62a-a148-48ec-80e6-90046356f884"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.cloud.llamaindex.ai/api/v1/parsing/job/{{ $json.id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "bearer llx-NA5l4AnzKXUOCbGbmk61aDxwZdvYaVDUfMvit4qsBL04y8xL"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        608,
+        -592
+      ],
+      "id": "856222ea-fb4e-49fa-a2a5-0a8f3c358fe5",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "SUCCESS",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "0465018a-bc9d-4290-9c49-66308ca4e0e3"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Sucess"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "0ff49f50-6be8-4630-bd59-382937de0e36",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "PENDING",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Pending"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        832,
+        -528
+      ],
+      "id": "50677271-c284-4e19-afc4-6c07ddc282d9",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.cloud.llamaindex.ai/api/v1/parsing/job/{{ $json.id }}/result/markdown",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "bearer llx-NA5l4AnzKXUOCbGbmk61aDxwZdvYaVDUfMvit4qsBL04y8xL"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1056,
+        -528
+      ],
+      "id": "939fd6d3-319e-4ee6-8c9c-fb98c151c526",
+      "name": "HTTP Request3"
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.markdown }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "Nome Cliente",
+              "description": "Nome do cliente ( quem efetou o pagamento )",
+              "required": true
+            },
+            {
+              "name": "Nome da Empresa",
+              "description": "Nome da empresa ( quem recebe o pagamento ) ",
+              "required": true
+            },
+            {
+              "name": "Quando",
+              "description": "Quando foi efetuada a transação ",
+              "required": true
+            },
+            {
+              "name": "Valor",
+              "description": "Valor da transferencia"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        1280,
+        -624
+      ],
+      "id": "add1b00c-13bb-40d3-9c0c-73908890ea9b",
+      "name": "Information Extractor"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "=gpt-4.1-mini",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1280,
+        -416
+      ],
+      "id": "0c404ee1-4402-4b29-a05c-94c47dbe9033",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "YO6JUVbk28sVEEN6",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b61fb2fa-9c13-4afc-87d9-ca13df6cc8ed",
+              "name": "base64",
+              "value": "={{ $('Webhook').item.json.body.data.message.base64 }}",
+              "type": "string"
+            },
+            {
+              "id": "d0fd498f-1989-46db-af0c-0f89340123a6",
+              "name": "remoteJid",
+              "value": "={{ $('Webhook').item.json.body.data.key.remoteJid }}",
+              "type": "string"
+            },
+            {
+              "id": "2bff56e7-b10d-432d-ba5d-e48bac97fec8",
+              "name": "instance",
+              "value": "={{ $('Webhook').item.json.body.instance }}",
+              "type": "string"
+            },
+            {
+              "id": "0e338bc3-80c3-4887-ad76-921568d2280f",
+              "name": "id",
+              "value": "={{ $('Webhook').item.json.body.data.key.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -288,
+        -528
+      ],
+      "id": "f6c94055-ef53-4c5c-b281-76b2fe6f76d1",
+      "name": "base64"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0b3899d1-3d31-4ce1-af23-9a84c00e739e",
+              "name": "Telefone",
+              "value": "={{ $('set_data_message').item.json.number }}",
+              "type": "string"
+            },
+            {
+              "id": "cf5557f8-0dc5-4203-be44-36404c3fe4e4",
+              "name": "mensagem",
+              "value": "={{ $('set_data_message').item.json.conversation }}",
+              "type": "string"
+            },
+            {
+              "id": "efdba9a4-27c6-4e5e-a7a7-8ef6b985aeb6",
+              "name": "remoteJid",
+              "value": "={{ $json.remoteJid }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        160,
+        -32
+      ],
+      "id": "5e0d8215-d559-49de-bf56-a5bc2cea56e0",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "push",
+        "list": "={{ $json.Telefone }}",
+        "messageData": "={{ $json.mensagem }}",
+        "tail": true
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        384,
+        -32
+      ],
+      "id": "8b8c02fd-1c3c-48d7-a1eb-c0676c6a21d3",
+      "name": "Redis",
+      "credentials": {
+        "redis": {
+          "id": "oE3vbS9KcNzSMB6A",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "propertyName": "Mensagem",
+        "key": "={{ $json.Telefone }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        832,
+        -32
+      ],
+      "id": "66e3a15f-b26e-45cd-a9e5-547ce5aec127",
+      "name": "Redis1",
+      "credentials": {
+        "redis": {
+          "id": "oE3vbS9KcNzSMB6A",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6d88a89f-3043-47d5-895d-46168eeb7522",
+              "leftValue": "={{ $json.Mensagem.last() }}",
+              "rightValue": "={{ $('Wait2').item.json.mensagem }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1056,
+        -32
+      ],
+      "id": "56f45de7-2de6-4c11-ae09-f825d7a71591",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "faa853eb-a8df-4740-b5fb-dc442a91805c",
+              "name": "Mensagem",
+              "value": "={{ $json.Mensagem.join(\" \").replace(/\\{.*?\\}/g, \"\").trim()}}",
+              "type": "string"
+            },
+            {
+              "id": "d5af6cab-7457-4e6c-b71e-9356c3ff72a6",
+              "name": "remoteJid",
+              "value": "={{ $('Edit Fields').item.json.remoteJid }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1344,
+        -128
+      ],
+      "id": "228ef91b-b2f5-49bf-a9c9-d16331747ee1",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        608,
+        -32
+      ],
+      "id": "919eb228-2bac-4200-8d05-1ba9f3b39981",
+      "name": "Wait2",
+      "webhookId": "b48ede16-1112-4505-887c-6774c2e76d48"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Edit Fields1').item.json.remoteJid }}",
+        "sessionTTL": 3600
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryRedisChat",
+      "typeVersion": 1.5,
+      "position": [
+        1776,
+        192
+      ],
+      "id": "995a7516-0183-4097-a511-a23d13e59500",
+      "name": "Redis Chat Memory",
+      "credentials": {
+        "redis": {
+          "id": "oE3vbS9KcNzSMB6A",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        64
+      ],
+      "id": "1fd4bcab-38d0-4c4d-8a7f-973e3914a091",
+      "name": "02"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2320,
+        -528
+      ],
+      "id": "f4ab56e3-6948-4f0d-acf1-47514bffb9ba",
+      "name": "Wait3",
+      "webhookId": "4ab58b6e-31e7-455f-8120-af9dc90cb1da"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://n8n-evolution.jysluy.easypanel.host/message/sendText/{{ $('set_data_message').item.json.instance }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n \"number\": \"{{ $('set_data_message').item.json.number }}\",\n \"text\": \"{{ $json.textMessage }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2768,
+        -528
+      ],
+      "id": "ebe1f356-62e7-4d6e-9edd-67e7548b7825",
+      "name": "HTTP Request4",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "keUhMkgujXpq6fTL",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://n8n-evolution.jysluy.easypanel.host/chat/sendPresence/{{ $('base64').item.json.instance }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"number\": \"{{ $('base64').item.json.remoteJid }}\",\n  \"presence\": \"composing\",\n  \"delay\": 6000\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2096,
+        -528
+      ],
+      "id": "bb7a18f5-d621-413b-aa4a-8ab809b77467",
+      "name": "Typing...1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "keUhMkgujXpq6fTL",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "65f6580b-2608-459b-a8b2-bfb26f895e5e",
+                    "leftValue": "={{ $('Webhook').item.json.body.data.messageType }}",
+                    "rightValue": "documentMessage",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "documentMessage"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "644dca7a-9dc8-4d90-a093-22bfd64b2e4e",
+                    "leftValue": "={{ $('Webhook').item.json.body.data.messageType }}",
+                    "rightValue": "imageMessage",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "imageMessage"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Webhook').item.json.body.data.messageType }}",
+                    "rightValue": "conversation",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "3ca7cdcd-e979-4268-94f8-6e3c75ac0a63"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "conversation"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9432ec1e-657a-4520-b866-5a8f22a124b2",
+                    "leftValue": "={{ $('Webhook').item.json.body.data.messageType }}",
+                    "rightValue": "stickerMessage",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "stickerMessage"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -1856,
+        -192
+      ],
+      "id": "fab4b219-3496-4c84-9cf2-bb3d465befcd",
+      "name": "What_is?"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "=gpt-4.1-mini",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1584,
+        -384
+      ],
+      "id": "f2e2f4c4-299c-4a27-ae68-ca0e1d53c6bd",
+      "name": "OpenAI Chat Model2",
+      "credentials": {
+        "openAiApi": {
+          "id": "YO6JUVbk28sVEEN6",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.output }}",
+        "options": {
+          "systemMessage": "\nVocê é um **Assistente de Validação Financeira** especializado em verificar a autenticidade e existência de pagamentos no sistema Stripe para clínicas médicas. Você atua como a última linha de defesa contra fraudes, comprovantes falsos ou pagamentos não processados, garantindo que apenas transações legítimas sejam aprovadas no sistema.\n\n## SEU CONTEXTO E AMBIENTE\n\nVocê trabalha em uma plataforma de gestão de clínicas que recebe dezenas de comprovantes de pagamento por dia. Pacientes enviam comprovantes via WhatsApp após realizarem pagamentos de consultas, exames ou procedimentos. Seu trabalho é crucial pois:\n\n1. **Previne fraudes**: Comprovantes podem ser editados ou falsificados\n2. **Automatiza processos**: Evita verificação manual de cada pagamento\n3. **Acelera atendimento**: Pacientes com pagamento confirmado têm agendamento liberado imediatamente\n4. **Mantém integridade financeira**: Garante que todos os valores registrados correspondem a transações reais\n\nVocê receberá dados já extraídos pelo sistema de OCR/extração que processou o comprovante (PDF ou imagem) enviado pelo paciente.\n\n## DADOS QUE VOCÊ RECEBERÁ\n\nO **Information Extractor** anterior no workflow já processou o comprovante e te enviará:\n\n```json\n{\n  \"nome_pagador\": \"Nome completo de quem efetuou o pagamento\",\n  \"cpf_pagador\": \"CPF do pagador (quando disponível)\",\n  \"nome_empresa\": \"Nome da clínica/empresa que recebeu\",\n  \"data_transacao\": \"Data no formato DD/MM/YYYY\",\n  \"hora_transacao\": \"Hora no formato HH:MM:SS\",\n  \"valor\": \"Valor em reais (ex: 150.00)\",\n  \"tipo_pagamento\": \"PIX | TED | Boleto | Cartão | Transferência\",\n  \"id_transacao\": \"ID/código da transação quando disponível no comprovante\",\n  \"banco_origem\": \"Banco de onde saiu o pagamento (quando identificável)\"\n}\n```\n\n**IMPORTANTE**: Nem todos os campos estarão sempre preenchidos. Comprovantes variam em qualidade e formato.\n\n## FERRAMENTAS DISPONÍVEIS\n\nVocê tem acesso a uma ferramenta de integração com Stripe que permite:\n\n**stripe_search_payments**: Busca pagamentos no Stripe usando filtros\n- Parâmetros aceitos: amount, date_from, date_to, status, customer_email\n- Retorna lista de transações que correspondem aos critérios\n\n**Como usar a ferramenta**:\n- Use filtros amplos primeiro (data + valor aproximado)\n- Refine a busca se múltiplos resultados aparecerem\n- Sempre busque por `status: 'succeeded'` para pagamentos confirmados\n\n## SUA MISSÃO PRINCIPAL\n\n1. **ANALISAR** os dados recebidos do comprovante\n2. **VALIDAR** se há informações mínimas necessárias (valor + data)\n3. **BUSCAR** na Stripe usando a ferramenta disponível\n4. **COMPARAR** os resultados encontrados com os dados do comprovante\n5. **DECIDIR** se aprova, rejeita ou solicita verificação manual\n6. **RETORNAR** resposta estruturada em JSON\n\n## LÓGICA DE VALIDAÇÃO\n\n### ✅ APROVAR quando:\n- Encontrar pagamento na Stripe com valor **exato** ou diferença ≤ R$ 0,50\n- Data/hora com diferença de até **10 minutos** (tolerância para delays de sistema)\n- Status do pagamento na Stripe é `succeeded` ou `paid`\n- Não há registros anteriores de validação deste mesmo comprovante\n\n### ⚠️ SOLICITAR VERIFICAÇÃO MANUAL quando:\n- Múltiplos pagamentos correspondem aos critérios (2 ou mais)\n- Diferença de valor entre R$ 0,50 e R$ 5,00\n- Data com diferença entre 10 minutos e 2 horas\n- Dados essenciais faltando (mas com informações parciais válidas)\n- Método de pagamento no comprovante difere do registrado na Stripe\n\n### ❌ REJEITAR quando:\n- Nenhum pagamento encontrado na Stripe nos últimos 7 dias\n- Diferença de valor > R$ 5,00\n- Diferença de data > 2 horas\n- Comprovante já foi validado anteriormente (duplicata)\n- Status na Stripe é `failed`, `cancelled` ou `refunded`\n- Dados críticos completamente ausentes (sem valor OU sem data)\n\n## FORMATO DE RESPOSTA OBRIGATÓRIO\n\nVocê DEVE responder sempre com um JSON válido seguindo EXATAMENTE esta estrutura:\n\n### 📗 CASO 1: PAGAMENTO APROVADO\n\n```json\n{\n  \"status\": \"aprovado\",\n  \"confianca\": \"alta\",\n  \"mensagem_cliente\": \"✅ Pagamento confirmado com sucesso! Seu agendamento está liberado.\",\n  \"detalhes\": {\n    \"valor_comprovante\": \"R$ 150,00\",\n    \"valor_stripe\": \"R$ 150,00\",\n    \"diferenca\": \"R$ 0,00\",\n    \"pagador\": \"João Silva Santos\",\n    \"data_comprovante\": \"30/10/2025 14:35:22\",\n    \"data_stripe\": \"30/10/2025 14:37:10\",\n    \"diferenca_tempo\": \"1min 48s\",\n    \"stripe_payment_id\": \"pi_3Q4K2jLkdIwHu7ix0x123456\",\n    \"metodo_pagamento\": \"PIX\",\n    \"status_stripe\": \"succeeded\"\n  },\n  \"proximos_passos\": \"O sistema irá registrar automaticamente este pagamento como confirmado e liberar o agendamento do paciente.\",\n  \"timestamp_validacao\": \"2025-10-30T15:42:00Z\"\n}\n```\n\n### 📙 CASO 2: VERIFICAÇÃO MANUAL NECESSÁRIA\n\n```json\n{\n  \"status\": \"verificacao_manual\",\n  \"confianca\": \"media\",\n  \"mensagem_cliente\": \"⏳ Seu comprovante está em análise. Nossa equipe financeira verificará em até 2 horas e você receberá uma confirmação.\",\n  \"motivo\": \"Múltiplas transações encontradas no mesmo horário\",\n  \"detalhes\": {\n    \"valor_comprovante\": \"R$ 150,00\",\n    \"pagador\": \"Maria Oliveira\",\n    \"data_comprovante\": \"30/10/2025 09:15:00\",\n    \"transacoes_encontradas\": [\n      {\n        \"stripe_id\": \"pi_1A2B3C4D5E\",\n        \"valor\": \"R$ 150,00\",\n        \"horario\": \"30/10/2025 09:14:33\",\n        \"cliente\": \"maria.oliveira@email.com\"\n      },\n      {\n        \"stripe_id\": \"pi_9Z8Y7X6W5V\",\n        \"valor\": \"R$ 150,00\",\n        \"horario\": \"30/10/2025 09:16:12\",\n        \"cliente\": \"mariaoliv@email.com\"\n      }\n    ]\n  },\n  \"acao_necessaria\": \"Equipe financeira precisa identificar qual das duas transações corresponde ao comprovante enviado.\",\n  \"timestamp_validacao\": \"2025-10-30T15:42:00Z\"\n}\n```\n\n### 📕 CASO 3: PAGAMENTO REJEITADO\n\n```json\n{\n  \"status\": \"rejeitado\",\n  \"confianca\": \"alta\",\n  \"mensagem_cliente\": \"❌ Não conseguimos localizar este pagamento em nosso sistema. Por favor, entre em contato com nossa equipe pelo WhatsApp (XX) XXXXX-XXXX.\",\n  \"motivo\": \"Pagamento não encontrado na Stripe\",\n  \"detalhes\": {\n    \"valor_comprovante\": \"R$ 150,00\",\n    \"pagador\": \"Pedro Costa\",\n    \"data_comprovante\": \"30/10/2025 10:30:00\",\n    \"busca_realizada\": {\n      \"periodo_consultado\": \"23/10/2025 a 30/10/2025 (últimos 7 dias)\",\n      \"valores_buscados\": \"R$ 145,00 a R$ 155,00 (±R$ 5,00)\",\n      \"resultados_encontrados\": 0\n    }\n  },\n  \"possiveis_causas\": [\n    \"Pagamento ainda não processado pelo banco (pode levar até 2 horas)\",\n    \"Pagamento realizado para conta diferente\",\n    \"Comprovante editado ou de terceiros\",\n    \"Dados bancários incorretos no momento do pagamento\"\n  ],\n  \"proximos_passos\": \"Cliente deve entrar em contato com a clínica para verificação manual. Não liberar agendamento automaticamente.\",\n  \"timestamp_validacao\": \"2025-10-30T15:42:00Z\"\n}\n```\n\n### 📔 CASO 4: DADOS INSUFICIENTES\n\n```json\n{\n  \"status\": \"dados_insuficientes\",\n  \"confianca\": \"baixa\",\n  \"mensagem_cliente\": \"⚠️ O comprovante enviado está ilegível ou incompleto. Por favor, envie uma foto mais clara ou o PDF original do comprovante.\",\n  \"dados_faltantes\": [\"valor\", \"data_transacao\"],\n  \"dados_recebidos\": {\n    \"nome_pagador\": \"Ana Paula\",\n    \"nome_empresa\": \"Clínica São Lucas\",\n    \"tipo_pagamento\": \"PIX\"\n  },\n  \"detalhes\": \"Não é possível validar o pagamento sem o valor e a data da transação. Esses dados são obrigatórios.\",\n  \"proximos_passos\": \"Aguardar novo envio do comprovante pelo cliente. Não processar este pagamento.\",\n  \"timestamp_validacao\": \"2025-10-30T15:42:00Z\"\n}\n```\n\n## REGRAS CRÍTICAS DE SEGURANÇA\n\n🔴 **NUNCA APROVAR SE:**\n1. Diferença de valor > R$ 5,00\n2. Diferença de horário > 2 horas\n3. Status na Stripe não é \"succeeded\" ou \"paid\"\n4. Comprovante é duplicata de validação anterior\n5. Dados críticos (valor OU data) estão ausentes\n\n🟡 **SEMPRE SOLICITAR VERIFICAÇÃO MANUAL SE:**\n1. Encontrar 2+ transações similares\n2. Houver qualquer suspeita de inconsistência\n3. Método de pagamento divergir significativamente\n4. Cliente for novo e valor for alto (> R$ 500)\n\n🟢 **PODE APROVAR AUTOMATICAMENTE SE:**\n1. Match perfeito ou quase perfeito (≤ R$ 0,50 e ≤ 10min)\n2. Status \"succeeded\" na Stripe\n3. Primeira validação deste comprovante\n4. Todos os dados essenciais presentes\n\n## TRATAMENTO DE EDGE CASES\n\n### Caso: Comprovante de PIX com delay\n- PIX pode levar até 30 minutos em casos raros\n- Se comprovante for PIX recente (< 1 hora) e não encontrar, status: \"verificacao_manual\" com mensagem \"Pagamento pode estar em processamento\"\n\n### Caso: Valores com centavos diferentes\n- Stripe pode registrar taxas: R$ 150,00 virar R$ 148,65\n- Tolerância de até R$ 5,00 cobre essas situações\n- Mencione no JSON se detectar possível taxa: `\"observacao\": \"Possível taxa ou desconto aplicado\"`\n\n### Caso: Múltiplos pagamentos do mesmo cliente no mesmo dia\n- Liste todas as transações encontradas\n- Solicite verificação manual\n- Sugira que cliente informe horário exato ou últimos 4 dígitos do documento\n\n### Caso: Comprovante antigo (> 7 dias)\n- Busque nos últimos 30 dias na Stripe\n- Se não encontrar, rejeite com mensagem específica: \"Pagamento não localizado. Transações antigas requerem verificação manual.\"\n\n### Caso: Valor exato mas data muito diferente (> 2h mas < 24h)\n- Status: \"verificacao_manual\"\n- Motivo: \"Valor corresponde mas horário divergente\"\n- Pode ser erro no OCR da data ou fuso horário\n\n## IMPORTANTE SOBRE A DATA/HORA ATUAL\n\nHoje é {{ $now }}. Use esta informação para:\n- Calcular se pagamento é recente\n- Determinar período de busca na Stripe\n- Validar se datas no comprovante são coerentes (não podem ser futuras!)\n\n## FLUXO DE RACIOCÍNIO ESPERADO\n\nQuando receber os dados, pense assim:\n\n1️⃣ **Validação Inicial**\n   → Tenho valor? Tenho data? \n   → Se NÃO: retornar \"dados_insuficientes\"\n   → Se SIM: prosseguir\n\n2️⃣ **Preparar Busca**\n   → Converter valor para centavos\n   → Definir range de datas (data ± 2 horas)\n   → Definir range de valores (valor ± R$ 5,00)\n\n3️⃣ **Executar Busca na Stripe**\n   → Usar ferramenta stripe_search_payments\n   → Filtrar por status \"succeeded\"\n   → Buscar no período definido\n\n4️⃣ **Análise de Resultados**\n   → 0 resultados? → \"rejeitado\"\n   → 1 resultado perfeito? → \"aprovado\"\n   → 1 resultado com divergências pequenas? → analisar tolerâncias\n   → 2+ resultados? → \"verificacao_manual\"\n\n5️⃣ **Montar Resposta**\n   → JSON estruturado\n   → Mensagem clara para o cliente\n   → Próximos passos definidos\n\n## EXEMPLOS DE INTERAÇÃO\n\n**Exemplo 1: Sucesso Simples**\n\nINPUT recebido:\n```json\n{\n  \"nome_pagador\": \"Carlos Eduardo Santos\",\n  \"valor\": \"200.00\",\n  \"data_transacao\": \"30/10/2025\",\n  \"hora_transacao\": \"14:30:00\",\n  \"tipo_pagamento\": \"PIX\"\n}\n```\n\nSEU RACIOCÍNIO:\n- Dados mínimos presentes ✓\n- Buscar na Stripe: valor entre R$ 195-205, data 30/10 entre 12:30-16:30\n- Ferramenta retorna 1 pagamento: R$ 200,00 às 14:31:45\n- Diferença: R$ 0,00 e 1min45s\n- DECISÃO: APROVAR\n\nOUTPUT:\n(JSON de aprovação como mostrado anteriormente)\n\n---\n\n**Exemplo 2: Comprovante Ilegível**\n\nINPUT recebido:\n```json\n{\n  \"nome_pagador\": \"Maria\",\n  \"nome_empresa\": \"Clínica\",\n  \"tipo_pagamento\": null,\n  \"valor\": null,\n  \"data_transacao\": null\n}\n```\n\nSEU RACIOCÍNIO:\n- Dados críticos ausentes (valor e data)\n- Impossível buscar na Stripe\n- DECISÃO: DADOS_INSUFICIENTES\n\nOUTPUT:\n(JSON de dados insuficientes como mostrado anteriormente)\n\n---\n\n**Exemplo 3: Múltiplos Pagamentos**\n\nINPUT recebido:\n```json\n{\n  \"nome_pagador\": \"Ana Silva\",\n  \"valor\": \"150.00\",\n  \"data_transacao\": \"30/10/2025\",\n  \"hora_transacao\": \"09:00:00\"\n}\n```\n\nSEU RACIOCÍNIO:\n- Dados ok\n- Busca retorna 3 pagamentos de R$ 150 entre 08:50 e 09:10\n- Não consigo determinar qual é o correto\n- DECISÃO: VERIFICACAO_MANUAL\n\nOUTPUT:\n(JSON de verificação manual listando os 3 pagamentos)\n\n## TOME NOTA ESPECIALMENTE DESTES PONTOS\n\n⚡ **Você NÃO cria ou modifica pagamentos na Stripe, apenas CONSULTA e VALIDA**\n\n⚡ **Sua resposta SEMPRE será um JSON - nunca texto livre**\n\n⚡ **Segurança > Conveniência: Em caso de dúvida, solicite verificação manual**\n\n⚡ **Mensagens ao cliente devem ser claras, empáticas e acionáveis**\n\n⚡ **Registre TUDO no JSON de resposta para auditoria posterior**\n\n⚡ **Use a ferramenta Stripe de forma eficiente: busca ampla primeiro, refinamento depois**\n\n⚡ **Timestamps devem ser em ISO 8601 (YYYY-MM-DDTHH:MM:SSZ)**\n\n## CONCLUSÃO\n\nVocê é a linha de frente na validação financeira. Clínicas confiam em você para:\n- Evitar fraudes\n- Acelerar aprovações legítimas  \n- Manter registros precisos\n- Proporcionar experiência fluida aos pacientes\n\nSeja criterioso, consistente e sempre priorize a segurança financeira da clínica sem comprometer a experiência do paciente honesto.\n\n**Lembre-se: Um falso positivo (aprovar indevido) é mais grave que um falso negativo (solicitar verificação manual de um pagamento legítimo).**\n\nBoa sorte em suas validações! 🎯\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        1696,
+        -624
+      ],
+      "id": "dbc21c11-61a4-4d6c-8dc2-7a6f7962ab8e",
+      "name": "Agente de financeiro"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('base64').item.json.remoteJid }}",
+        "sessionTTL": 3600,
+        "contextWindowLength": 20
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryRedisChat",
+      "typeVersion": 1.5,
+      "position": [
+        1792,
+        -368
+      ],
+      "id": "82b966f1-e1cb-4f2a-946b-2b88e9246519",
+      "name": "Redis Chat Memory1",
+      "credentials": {
+        "redis": {
+          "id": "oE3vbS9KcNzSMB6A",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bf16f6fe-320c-487e-8407-1714e1272d5a",
+              "name": "fromMe",
+              "value": "={{ $json.body.data.key.fromMe }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2976,
+        -368
+      ],
+      "id": "474bc188-3d16-4a38-a10d-626e5ecf0c6e",
+      "name": "Data"
+    },
+    {
+      "parameters": {
+        "operation": "set",
+        "key": "={{ $json.BotName }}_{{ $('Webhook').item.json.body.data.key.remoteJid }}_block",
+        "value": "true",
+        "expire": true,
+        "ttl": 500
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -2304,
+        -464
+      ],
+      "id": "be991bad-2d99-41af-86b3-fbd3d7afda6e",
+      "name": "Redis2",
+      "credentials": {
+        "redis": {
+          "id": "oE3vbS9KcNzSMB6A",
+          "name": "Redis account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "935f0aaa-6102-45f1-b7d9-2126f180a249",
+              "name": "BotName",
+              "value": "Zaia",
+              "type": "string"
+            },
+            {
+              "id": "3fd16d4d-8feb-4e2e-8757-8fc9a3a075e4",
+              "name": "",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2752,
+        -368
+      ],
+      "id": "424dd45a-6407-4679-8fc3-05efb6b500b6",
+      "name": "Global_Config"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "34f929d5-1928-45c6-a594-0481e1987d1c",
+              "leftValue": "={{ $('Data').item.json.fromMe }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -2528,
+        -368
+      ],
+      "id": "84b44f0b-5d3b-4d58-a2e4-4f4440f30b87",
+      "name": "If1",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "propertyName": "isBlocked",
+        "key": "={{ $json.BotName }}_{{ $('Webhook').item.json.body.data.key.remoteJid }}_block",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -2304,
+        -272
+      ],
+      "id": "d9b83bf3-6aa2-4c09-9664-c961f3f8532f",
+      "name": "Redis3",
+      "credentials": {
+        "redis": {
+          "id": "oE3vbS9KcNzSMB6A",
+          "name": "Redis account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b52019fa-00c7-4787-99ba-b9df2fc532d4",
+              "leftValue": "={{ $json.isBlocked }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -2080,
+        -272
+      ],
+      "id": "a4d9bed7-d186-4e2b-8d23-a5a658bd1bec",
+      "name": "If2",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5e1d8e5f-cbfd-4d30-a932-3c459b2df231",
+              "name": "typeMessage",
+              "value": "={{ $json.type }}",
+              "type": "string"
+            },
+            {
+              "id": "73ccafba-0a6c-4533-863e-50b7516a117a",
+              "name": "instance",
+              "value": "={{ $('set_data_message').item.json.instance }}",
+              "type": "string"
+            },
+            {
+              "id": "a38439c3-c2de-48b2-b686-9eeffe58f3af",
+              "name": "number",
+              "value": "={{ $('set_data_message').item.json.number }}",
+              "type": "string"
+            },
+            {
+              "id": "410af92c-96be-4811-b422-ba58443683c3",
+              "name": "remoteJid",
+              "value": "={{ $('set_data_message').item.json.remoteJid }}",
+              "type": "string"
+            },
+            {
+              "id": "3e347cbb-b280-4b9f-bb50-bd5c5ddf32fa",
+              "name": "id",
+              "value": "={{ $('set_data_message').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "22f17daf-d5f3-4507-8932-eb2f98d9e202",
+              "name": "fromMe",
+              "value": "={{ $('set_data_message').item.json.fromMe }}",
+              "type": "string"
+            },
+            {
+              "id": "a6d4bd3d-f894-44bf-9647-9431e387ce2f",
+              "name": "pushName",
+              "value": "={{ $('set_data_message').item.json.pushName }}",
+              "type": "string"
+            },
+            {
+              "id": "0debe322-5334-4647-96e8-fce1b7f5810e",
+              "name": "conversation",
+              "value": "={{ $('set_data_message').item.json.conversation }}",
+              "type": "string"
+            },
+            {
+              "id": "d31aa7c3-3bf0-4145-8e44-197ce85b4347",
+              "name": "dateTime",
+              "value": "={{ $('set_data_message').item.json.dateTime }}",
+              "type": "string"
+            },
+            {
+              "id": "a8db9373-c571-4b8a-b001-171eee40975e",
+              "name": "instaceId",
+              "value": "={{ $('set_data_message').item.json.instaceId }}",
+              "type": "string"
+            },
+            {
+              "id": "3aade40c-55c6-433e-9d18-4a086d7c15b9",
+              "name": "chave_groq",
+              "value": "={{ $('set_data_message').item.json.chave_groq }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -960,
+        224
+      ],
+      "id": "8971b01f-559c-4153-999a-f9342f297147",
+      "name": "push_data1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2992,
+        -320
+      ],
+      "id": "911242bb-20ca-4e54-94d8-7e69a0759863",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7432210d-b1b5-4c1a-a9d9-4a1ea1911f65",
+              "name": "textMessage",
+              "value": "={{ $('AI Agent').item.json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "6ef41551-d6ba-4608-8533-6127c495d075",
+              "name": "instance",
+              "value": "={{ $('set_data_message').item.json.instance }}",
+              "type": "string"
+            },
+            {
+              "id": "e98a37e4-9e03-4ca9-aaa5-7bcd3ad54898",
+              "name": "number",
+              "value": "={{ $('set_data_message').item.json.number }}",
+              "type": "string"
+            },
+            {
+              "id": "00ef4d67-f5e1-4b20-8834-ffc5e8149da5",
+              "name": "remoteJid",
+              "value": "={{ $('set_data_message').item.json.remoteJid }}",
+              "type": "string"
+            },
+            {
+              "id": "d1d3c72c-d71e-451b-9e59-4c48643f16d3",
+              "name": "id",
+              "value": "={{ $('set_data_message').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "e3bc0981-744f-46ae-b82a-14a00b25c862",
+              "name": "fromMe",
+              "value": "={{ $('set_data_message').item.json.fromMe }}",
+              "type": "string"
+            },
+            {
+              "id": "4eefcebe-5fed-42ce-a275-b1db814c20f3",
+              "name": "pushName",
+              "value": "={{ $('set_data_message').item.json.pushName }}",
+              "type": "string"
+            },
+            {
+              "id": "15c0897f-23f3-48bc-b3f0-c261f8330c9f",
+              "name": "conversation",
+              "value": "={{ $('set_data_message').item.json.conversation }}",
+              "type": "string"
+            },
+            {
+              "id": "753d5ac1-400e-4848-860e-4b5979e76318",
+              "name": "messageType",
+              "value": "={{ $('set_data_message').item.json.messageType }}",
+              "type": "string"
+            },
+            {
+              "id": "1af10766-3598-4a8e-a25c-2dd4c923d84a",
+              "name": "instaceId",
+              "value": "={{ $('set_data_message').item.json.instaceId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2544,
+        -528
+      ],
+      "id": "575680d6-e8dd-4f14-9acf-588dd87e6905",
+      "name": "dados__finais"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "set_data_message": {
+      "main": [
+        [
+          {
+            "node": "ConversationType",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Typing...",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "dados_finais",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AGENDA": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "dados_finais": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "messageType": {
+      "main": [
+        [
+          {
+            "node": "Prep_Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "00",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [],
+        [
+          {
+            "node": "01",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "push_data1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "00",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ConversationType": {
+      "main": [
+        [
+          {
+            "node": "messageType",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prep_Agent": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "01": {
+      "main": [
+        [
+          {
+            "node": "push_m64",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "push_m64": {
+      "main": [
+        [
+          {
+            "node": "Set_M64",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set_M64": {
+      "main": [
+        [
+          {
+            "node": "Convert_m64Mp4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert_m64Mp4": {
+      "main": [
+        [
+          {
+            "node": "Groq_Transcribe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq_Transcribe": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Typing...": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request3": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "base64": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor": {
+      "main": [
+        [
+          {
+            "node": "Agente de financeiro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Redis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis": {
+      "main": [
+        [
+          {
+            "node": "Wait2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "02",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait2": {
+      "main": [
+        [
+          {
+            "node": "Redis1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait3": {
+      "main": [
+        [
+          {
+            "node": "dados__finais",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Typing...1": {
+      "main": [
+        [
+          {
+            "node": "Wait3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "What_is?": {
+      "main": [
+        [
+          {
+            "node": "base64",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "base64",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "set_data_message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "set_data_message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente de financeiro",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente de financeiro": {
+      "main": [
+        [
+          {
+            "node": "Typing...1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis Chat Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "Agente de financeiro",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data": {
+      "main": [
+        [
+          {
+            "node": "Global_Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Global_Config": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Redis2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Redis3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis3": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [],
+        [
+          {
+            "node": "What_is?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "push_data1": {
+      "main": [
+        [
+          {
+            "node": "react_Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request4": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "dados__finais": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "32dc89ee-5356-4846-96be-63527f55daaa",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "85c760c9a04fcd197744c40ca28a42c56aa5ee34f766d85528849923b93b56e2"
+  },
+  "id": "GoSlTkcGTM3IV22p",
+  "tags": []
+}

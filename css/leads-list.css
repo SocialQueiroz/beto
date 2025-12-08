@@ -114,6 +114,36 @@
   border-bottom: 2px solid rgba(139, 92, 246, 0.2);
 }
 
+.leads-table th.sortable {
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.leads-table th.sortable:hover {
+  background: rgba(139, 92, 246, 0.1);
+  color: var(--accent-secondary);
+}
+
+.leads-table th .sort-icon {
+  width: 14px;
+  height: 14px;
+  vertical-align: middle;
+  margin-left: 4px;
+  opacity: 0.4;
+  transition: all 0.2s ease;
+}
+
+.leads-table th:hover .sort-icon {
+  opacity: 0.7;
+}
+
+.leads-table th .sort-icon.active {
+  opacity: 1;
+  color: var(--accent-secondary);
+}
+
 .leads-table tbody tr {
   background: rgba(255, 255, 255, 0.5);
   border-bottom: 1px solid rgba(139, 92, 246, 0.08);

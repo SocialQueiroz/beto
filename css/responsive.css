@@ -1,0 +1,345 @@
+/* =====================================================
+   RESPONSIVE CSS - MOBILE FIRST
+   Adaptações para telas menores e dispositivos móveis
+===================================================== */
+
+/* ===== TABLETS (max-width: 1024px) ===== */
+@media (max-width: 1024px) {
+  .page-container {
+    padding: 1.5rem;
+  }
+  
+  .kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .charts-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .chart-card.span-2 {
+    grid-column: span 1;
+  }
+}
+
+/* ===== MOBILE (max-width: 768px) ===== */
+@media (max-width: 768px) {
+  /* Sidebar - Mobile Drawer */
+  .sidebar {
+    position: fixed;
+    left: -280px;
+    top: 0;
+    height: 100vh;
+    z-index: 1000;
+    transition: left 0.3s ease;
+    width: 280px;
+  }
+  
+  .sidebar.open {
+    left: 0;
+  }
+  
+  .sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 999;
+  }
+  
+  .sidebar-overlay.show {
+    display: block;
+  }
+  
+  /* Mobile Menu Toggle */
+  .mobile-menu-toggle {
+    display: flex !important;
+  }
+  
+  /* Page Container */
+  .page-container {
+    padding: 1rem;
+  }
+  
+  /* Page Header */
+  .page-header {
+    flex-direction: column;
+    gap: 1rem;
+    align-items: flex-start;
+  }
+  
+  .page-actions {
+    width: 100%;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  
+  .search-box {
+    width: 100%;
+  }
+  
+  /* KPI Cards */
+  .kpi-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  
+  .kpi-card {
+    padding: 1rem;
+  }
+  
+  /* Tables - Horizontal Scroll */
+  .leads-table-container,
+  .campaigns-table,
+  .performance-table-card {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  
+  .leads-table,
+  .campaigns-table table,
+  .performance-table {
+    min-width: 800px;
+  }
+  
+  /* Hide less important columns on mobile */
+  .leads-table th:nth-child(7),
+  .leads-table td:nth-child(7) {
+    display: none;
+  }
+  
+  /* Buttons */
+  .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  
+  .action-buttons {
+    flex-wrap: wrap;
+  }
+  
+  /* Modal */
+  .modal-container {
+    width: 95%;
+    max-width: 100%;
+    margin: 1rem;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  
+  /* Analytics */
+  .analytics-header {
+    flex-direction: column;
+    gap: 1rem;
+  }
+  
+  .period-selector {
+    width: 100%;
+    display: flex;
+    gap: 0.5rem;
+  }
+  
+  .period-btn {
+    flex: 1;
+    padding: 0.5rem;
+    font-size: 0.8rem;
+  }
+  
+  /* Beto Chat */
+  .beto-chat-container {
+    max-height: calc(100vh - 150px);
+  }
+  
+  .message-content {
+    max-width: 85%;
+  }
+  
+  /* Campaigns */
+  .campaign-stats {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+  }
+  
+  .stat-card {
+    padding: 1rem;
+  }
+  
+  .stat-value {
+    font-size: 1.5rem;
+  }
+  
+  /* Pipeline Kanban */
+  .pipeline-container {
+    flex-direction: column;
+  }
+  
+  .pipeline-column {
+    width: 100%;
+    min-width: unset;
+  }
+  
+  /* Forms */
+  .filter-group {
+    width: 100%;
+  }
+  
+  .filter-select {
+    width: 100%;
+  }
+  
+  /* Finance */
+  .finance-tabs {
+    flex-wrap: wrap;
+  }
+  
+  .finance-tab-btn {
+    flex: 1;
+    min-width: 100px;
+    padding: 0.75rem;
+    font-size: 0.8rem;
+  }
+}
+
+/* ===== SMALL MOBILE (max-width: 480px) ===== */
+@media (max-width: 480px) {
+  .page-container {
+    padding: 0.75rem;
+  }
+  
+  .page-title {
+    font-size: 1.5rem;
+  }
+  
+  .page-subtitle {
+    font-size: 0.8rem;
+  }
+  
+  /* Even smaller KPI cards */
+  .kpi-card {
+    flex-direction: column;
+    text-align: center;
+    gap: 0.75rem;
+  }
+  
+  .kpi-icon {
+    width: 48px;
+    height: 48px;
+  }
+  
+  /* Campaign stats */
+  .campaign-stats {
+    grid-template-columns: 1fr;
+  }
+  
+  /* Beto */
+  .beto-header-content {
+    flex-direction: column;
+    text-align: center;
+  }
+  
+  .beto-avatar-header {
+    margin-bottom: 0.5rem;
+  }
+  
+  /* Modal */
+  .modal-container {
+    margin: 0.5rem;
+    padding: 1rem;
+  }
+  
+  .modal-header h2 {
+    font-size: 1.2rem;
+  }
+}
+
+/* ===== DESKTOP HIDING ===== */
+@media (min-width: 769px) {
+  .mobile-menu-toggle {
+    display: none !important;
+  }
+  
+  .sidebar-overlay {
+    display: none !important;
+  }
+}
+
+/* ===== MOBILE MENU TOGGLE BUTTON ===== */
+.mobile-menu-toggle {
+  display: none;
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  z-index: 998;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--accent-primary);
+  color: white;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
+  border: none;
+  cursor: pointer;
+}
+
+.mobile-menu-toggle i {
+  width: 24px;
+  height: 24px;
+}
+
+/* ===== TOUCH FRIENDLY ===== */
+@media (pointer: coarse) {
+  .action-btn {
+    padding: 0.75rem;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  
+  .btn {
+    padding: 0.875rem 1.25rem;
+  }
+  
+  .nav-link {
+    padding: 1rem;
+  }
+  
+  input, select, textarea {
+    min-height: 44px;
+  }
+}
+
+/* ===== SAFE AREA (iPhone notch) ===== */
+@supports (padding: max(0px)) {
+  .sidebar {
+    padding-top: max(1.5rem, env(safe-area-inset-top));
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  }
+  
+  .page-container {
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+}
+
+/* ===== PRINT STYLES ===== */
+@media print {
+  .sidebar, 
+  .mobile-menu-toggle,
+  .action-buttons,
+  .page-actions {
+    display: none !important;
+  }
+  
+  .page-container {
+    padding: 0;
+    max-width: 100%;
+  }
+  
+  .leads-table-container {
+    overflow: visible;
+  }
+  
+  .leads-table {
+    min-width: unset;
+  }
+}

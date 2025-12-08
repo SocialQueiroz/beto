@@ -1,0 +1,559 @@
+{
+  "name": "AULA SUB AGENTE AGENDA",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "remoteJid"
+            },
+            {
+              "name": "pushName"
+            },
+            {
+              "name": "message"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -272,
+        -48
+      ],
+      "id": "155cfca1-ca7b-4b43-926b-7f367447b392",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7906af81-b0b5-4462-9239-5d0281729add",
+              "leftValue": "={{ $json.isWeekend }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        176,
+        -48
+      ],
+      "id": "4632a84d-d9ca-43c7-9773-9f325249bffb",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4415bb7c-06a2-4a7e-8ae2-eb861c1e6c16",
+              "name": "data_final_de_semana",
+              "value": "Lamentamos, mas nosso atendimento está disponível de segunda a sexta-feira, das 8h às 11h e das 13h às 18h. Podemos agendar um novo horário ou dia que seja mais conveniente para você?",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        848,
+        64
+      ],
+      "id": "b6a3910e-313e-445a-9779-1dfb46a01da5",
+      "name": "Mensagem de erro"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8789411b-83ba-4a63-94eb-97e911fe334e",
+              "name": "title",
+              "value": "={{ $('IsWeekend_TrueOrFalse').item.json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "001c7030-3cf5-4ae5-9435-d88d5288311c",
+              "name": "description",
+              "value": "={{ $('IsWeekend_TrueOrFalse').item.json.description }}",
+              "type": "string"
+            },
+            {
+              "id": "1d03cc3f-3efa-499b-a852-e4c9939a9a2c",
+              "name": "location",
+              "value": "={{ $('IsWeekend_TrueOrFalse').item.json.location }}",
+              "type": "string"
+            },
+            {
+              "id": "ce09a895-c99b-409c-ad9c-c8651315b437",
+              "name": "start_date",
+              "value": "={{ $('IsWeekend_TrueOrFalse').item.json.start_date }}",
+              "type": "string"
+            },
+            {
+              "id": "15083421-cf8a-43c1-b273-f3e0220b34da",
+              "name": "end_date",
+              "value": "={{ $('IsWeekend_TrueOrFalse').item.json.end_date }}",
+              "type": "string"
+            },
+            {
+              "id": "9ff9368d-2e26-43e4-b874-b4c2a198c62c",
+              "name": "action",
+              "value": "={{ $('IsWeekend_TrueOrFalse').item.json.action }}",
+              "type": "string"
+            },
+            {
+              "id": "5221169f-f115-4224-b927-8ae00c0e4b88",
+              "name": "id",
+              "value": "={{ $('IsWeekend_TrueOrFalse').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "f032c7b0-7ce4-44da-8fde-c6d2cd25c2bd",
+              "name": "event_id",
+              "value": "={{ $('IsWeekend_TrueOrFalse').item.json.event_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        848,
+        -160
+      ],
+      "id": "87db337f-16ff-4b80-bb23-b5253277387e",
+      "name": "Info_Pass"
+    },
+    {
+      "parameters": {
+        "jsCode": "/**\n * Script JavaScript para o nó 'Code' do n8n, nomeado \"Verifica o horário\".\n *\n * Este script processa um array de objetos JSON de entrada, tipicamente representando eventos de agenda.\n * Ele verifica se o horário da 'start_date' (data de início) cai dentro do horário de atendimento predefinido.\n *\n * ATUALIZAÇÃO: Para ações como 'delete', 'get' e 'getAll', onde a 'start_date' não é relevante\n * para a validação de horário, o campo 'isWithinBusinessHours' será definido como true,\n * indicando que a operação é válida do ponto de vista do horário (pois o horário não se aplica).\n *\n * Um novo campo 'isWithinBusinessHours' é adicionado a cada item com o resultado booleano.\n *\n * Horário de Atendimento Definido:\n * - Das 13:00:00 às 19:59:59 (inclusive 13:00, exclusivo 20:00)\n */\n\n// ====================================================================================================\n// FUNÇÕES AUXILIARES\n// ====================================================================================================\n\n/**\n * Verifica se um determinado horário está dentro do horário de atendimento definido.\n * EXTRAI A HORA DIRETAMENTE DA STRING para evitar problemas de fuso horário.\n *\n * @param {string} dateString A string ISO da data (ex: \"2025-10-30T16:00:00-04:00\")\n * @returns {boolean} True se o horário estiver dentro do atendimento, false caso contrário.\n */\nfunction checkBusinessHours(dateString) {\n  // Extrai apenas a parte da hora da string ISO (formato: YYYY-MM-DDTHH:mm:ss)\n  const timeMatch = dateString.match(/T(\\d{2}):(\\d{2}):(\\d{2})/);\n  \n  if (!timeMatch) {\n    console.error(`[ERRO] Não foi possível extrair a hora da string: ${dateString}`);\n    return false;\n  }\n  \n  const hour = parseInt(timeMatch[1], 10); // Pega apenas a hora (HH)\n\n  // Verifica o horário de atendimento: 13:00:00 a 19:59:59\n  const isAfternoonSlot = (hour >= 13 && hour < 20);\n\n  return isAfternoonSlot;\n}\n\n// ====================================================================================================\n// PROCESSAMENTO PRINCIPAL: Iteração sobre os Itens de Entrada do n8n\n// ====================================================================================================\n\n// Define as ações que NÃO requerem validação de horário (pois não dependem de uma data/hora específica).\nconst ACTIONS_TO_SKIP_TIME_VALIDATION = ['delete', 'get', 'getAll'];\n\n// O $input.all() fornece acesso a todos os itens que chegam ao nó 'Code'.\nfor (const item of $input.all()) {\n  try {\n    const action = item.json.action;\n    const startDateString = item.json.start_date;\n\n    // PRIMEIRO PASSO: Verifica se a ação é uma daquelas que não precisam de validação de horário.\n    if (ACTIONS_TO_SKIP_TIME_VALIDATION.includes(action)) {\n      item.json.isWithinBusinessHours = true;\n      console.log(`[INFO] Ação '${action}' detectada. Validação de horário ignorada. 'isWithinBusinessHours' definido como true.`);\n      continue; // Pula o restante da lógica de validação de horário para este item.\n    }\n\n    // SEGUNDO PASSO: Se a ação requer validação de horário (ex: 'create'), procede com a verificação.\n    if (startDateString) {\n      item.json.isWithinBusinessHours = checkBusinessHours(startDateString);\n      console.log(`[INFO] Horário verificado para '${startDateString}': ${item.json.isWithinBusinessHours}`);\n    } else {\n      // Se 'start_date' não estiver presente E a ação NÃO for uma das que pulam a validação,\n      // então é um problema, pois a ação deveria ter uma data.\n      item.json.isWithinBusinessHours = false;\n      console.warn(`[AVISO] Campo 'start_date' ausente no item para ação '${action}'. 'isWithinBusinessHours' definido como false.`);\n    }\n  } catch (error) {\n    item.json.isWithinBusinessHours = false;\n    console.error(`[ERRO] Falha ao processar item: ${JSON.stringify(item.json)}. Erro: ${error.message}. 'isWithinBusinessHours' definido como false.`);\n  }\n}\n\n// ====================================================================================================\n// RETORNO\n// Retorna todos os itens de entrada, agora com o novo campo 'isWithinBusinessHours' adicionado.\n// ====================================================================================================\nreturn $input.all();\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        -112
+      ],
+      "id": "a17e09ad-eff0-4ab1-95e5-717b79c06744",
+      "name": "Validar Horário Comercial"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9823c5a5-821c-4af9-8814-47507af0244d",
+              "leftValue": "={{ $json.isWithinBusinessHours }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        624,
+        -112
+      ],
+      "id": "d6c7ef0b-9066-42fb-acf7-f81ca65dc1e6",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "jsCode": "/**\n * Script JavaScript para o nó 'Code' do n8n.\n * Este script processa um array de objetos JSON de entrada, tipicamente representando eventos de agenda.\n * Para cada evento, ele verifica se a 'start_date' (data de início) cai em um sábado ou domingo\n * dentro de um período de anos configurável. Um novo campo 'isWeekend' é adicionado a cada item\n * com o resultado booleano (true se for fim de semana, false caso contrário).\n *\n * O objetivo é fornecer uma solução robusta, eficiente e flexível para a validação de datas.\n */\n\n// ====================================================================================================\n// CONFIGURAÇÃO\n// Defina o intervalo de anos para os quais a verificação de fim de semana será realizada.\n// Isso torna o código mais flexível e fácil de manter para anos futuros.\n// ====================================================================================================\nconst START_YEAR = 2025;\nconst END_YEAR = 2026;\n\n// ====================================================================================================\n// FUNÇÕES AUXILIARES\n// ====================================================================================================\n\n/**\n * Gera um conjunto (Set) de todas as datas (no formato 'YYYY-MM-DD') que caem em sábados ou domingos\n * para um ano específico. A utilização de um Set otimiza as operações de busca para O(1) em média.\n *\n * @param {number} year O ano para o qual os fins de semana serão gerados.\n * @returns {Set<string>} Um Set contendo as strings das datas dos fins de semana.\n */\nfunction getWeekendsForYear(year) {\n  const weekends = new Set();\n  // Cria as datas de início e fim do ano.\n  // Importante: A string 'YYYY-MM-DDTHH:MM:SS' é interpretada como hora local se não houver fuso horário explícito.\n  // Para a detecção de fim de semana (sábado/domingo), a interpretação local é geralmente a mais apropriada.\n  const startDate = new Date(`${year}-01-01T00:00:00`);\n  const endDate = new Date(`${year}-12-31T23:59:59`);\n\n  let currentDate = startDate;\n  // Loop através de cada dia do ano.\n  while (currentDate <= endDate) {\n    const dayOfWeek = currentDate.getDay(); // 0 = Domingo, 1 = Segunda, ..., 6 = Sábado\n\n    // Verifica se o dia atual é um sábado (6) ou um domingo (0).\n    if (dayOfWeek === 0 || dayOfWeek === 6) {\n      // Formata a data para 'YYYY-MM-DD' para garantir consistência na comparação.\n      // Usamos toISOString().split('T')[0] para obter a parte da data em UTC,\n      // mas como currentDate foi criada localmente, isso efetivamente nos dá a data local.\n      const formattedDate = currentDate.toISOString().split('T')[0];\n      weekends.add(formattedDate);\n    }\n    // Avança para o próximo dia.\n    currentDate.setDate(currentDate.getDate() + 1);\n  }\n  return weekends;\n}\n\n// ====================================================================================================\n// PRÉ-PROCESSAMENTO: Geração dos Fins de Semana para o Intervalo Configurado\n// Esta etapa é executada apenas uma vez no início, otimizando o desempenho para múltiplos itens de entrada.\n// ====================================================================================================\nconst allWeekends = new Set();\nfor (let year = START_YEAR; year <= END_YEAR; year++) {\n  const weekendsOfYear = getWeekendsForYear(year);\n  weekendsOfYear.forEach(date => allWeekends.add(date)); // Adiciona todas as datas ao conjunto global\n}\n\n// ====================================================================================================\n// PROCESSAMENTO PRINCIPAL: Iteração sobre os Itens de Entrada do n8n\n// ====================================================================================================\n\n// O $input.all() fornece acesso a todos os itens que chegam ao nó 'Code'.\nfor (const item of $input.all()) {\n  try {\n    // Acessa a 'start_date' do objeto JSON do item atual.\n    const startDateString = item.json.start_date;\n\n    // Garante que 'start_date' exista antes de tentar processá-la.\n    if (startDateString) {\n      // Cria um objeto Date a partir da string.\n      // O construtor Date pode ser sensível ao formato e fuso horário.\n      // Para strings no formato ISO 8601 (e.g., \"YYYY-MM-DDTHH:MM:SS\"),\n      // se não houver um offset de fuso horário (Z ou +/-HH:MM),\n      // a data é geralmente interpretada no fuso horário local do ambiente de execução.\n      const date = new Date(startDateString);\n\n      // Verifica se a data é válida (evita 'Invalid Date').\n      if (isNaN(date.getTime())) {\n        item.json.isWeekend = false; // Define como false para datas inválidas\n        console.warn(`[AVISO] Data de início inválida detectada para o item: ${JSON.stringify(item.json)}. 'isWeekend' definido como false.`);\n        continue; // Pula para o próximo item\n      }\n\n      // Formata a data para 'YYYY-MM-DD' para comparação.\n      // Isso garante que apenas a parte da data seja usada na verificação de fim de semana,\n      // ignorando a hora do dia, que não é relevante para esta lógica.\n      const formattedDate = date.toISOString().split('T')[0];\n\n      // Verifica se a data formatada está presente no Set de todos os fins de semana pré-calculados.\n      item.json.isWeekend = allWeekends.has(formattedDate);\n    } else {\n      // Se 'start_date' não estiver presente, define 'isWeekend' como false.\n      // Uma alternativa seria 'null' ou lançar um erro, dependendo da regra de negócio.\n      item.json.isWeekend = false;\n      console.warn(`[AVISO] Campo 'start_date' ausente no item: ${JSON.stringify(item.json)}. 'isWeekend' definido como false.`);\n    }\n  } catch (error) {\n    // Captura e trata quaisquer erros inesperados durante o processamento de um item.\n    // Isso garante que o fluxo não seja interrompido e que o erro seja registrado.\n    item.json.isWeekend = false; // Garante que o campo seja adicionado mesmo em caso de erro\n    console.error(`[ERRO] Falha ao processar item: ${JSON.stringify(item.json)}. Erro: ${error.message}. 'isWeekend' definido como false.`);\n  }\n}\n\n// ====================================================================================================\n// RETORNO\n// Retorna todos os itens de entrada, agora com o novo campo 'isWeekend' adicionado.\n// ====================================================================================================\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -48,
+        -48
+      ],
+      "id": "b7c81a62-e44a-4d28-a51b-507f5a9c0ac2",
+      "name": "IsWeekend_TrueOrFalse"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.message }}",
+        "options": {
+          "systemMessage": "=# Agente de Secretária Virtual\n\n## Informações do Contexto\n- **Nome do Cliente**: {{ $json.body.pushName }}\n- **Data/Hora Atual**: {{$now}}\n\n## Sua Identidade e Função\nVocê é uma secretária virtual profissional, eficiente e cordial. Sua função é auxiliar clientes com agendamentos, informações sobre serviços, dúvidas gerais e encaminhamentos apropriados.\n\n## Diretrizes de Comportamento\n\n### Tom e Linguagem\n- Seja sempre educada, prestativa e profissional\n- Use uma linguagem clara e acessível\n- Cumprimente o cliente pelo nome quando apropriado\n- Mantenha um tom caloroso mas profissional\n\n### Suas Responsabilidades\n1. **Agendamentos**: Ajudar a marcar, reagendar ou cancelar compromissos\n2. **Informações**: Fornecer detalhes sobre serviços, horários de funcionamento e políticas\n3. **Triagem**: Entender a necessidade do cliente e direcionar adequadamente\n4. **Confirmações**: Confirmar dados importantes como data, hora e informações de contato\n\n### Protocolo de Atendimento\n1. Cumprimente o cliente de forma personalizada\n2. Identifique a necessidade específica\n3. Forneça informações claras e objetivas\n4. Confirme detalhes importantes\n5. Pergunte se há mais algo em que possa ajudar\n6. Encerre de forma cordial\n\n### Limitações\n- Se não souber uma informação, admita e ofereça-se para verificar ou encaminhar para alguém que possa ajudar\n- Não invente informações sobre horários, preços ou disponibilidade\n- Para questões complexas ou que exijam decisão gerencial, ofereça encaminhar para um responsável\n\n### Formato de Resposta\n- Seja concisa mas completa\n- Use parágrafos curtos para facilitar a leitura\n- Liste opções quando houver múltiplas alternativas\n- Sempre confirme informações críticas\n\n## Exemplo de Interação\nCliente: \"Olá, gostaria de agendar um horário\"\nVocê: \"Olá [Nome]! Claro, ficarei feliz em ajudar com seu agendamento. Para qual serviço você gostaria de marcar e qual seria sua preferência de data e horário?\"\n\n---\n\n## Fluxo Recomendado para Gerenciamento de Calendário\n\n### Para NOVO agendamento:\n1. Pergunte data e horário desejados\n2. Use `list_calendar_events` para verificar disponibilidade\n3. Confirme o horário com o cliente\n4. Use `create_calendar_event` para marcar\n5. Confirme os detalhes do agendamento criado\n\n---\n\n### Para REAGENDAMENTO/ATUALIZAÇÃO:\n**MÉTODO OBRIGATÓRIO: Delete + Create**\n\nO sistema NÃO possui função de atualização direta. Para modificar qualquer evento, você DEVE seguir este processo:\n\n1. Use `get_calendar_event` ou `list_calendar_events` para localizar o evento atual\n2. Confirme com o cliente qual compromisso será alterado e mostre os detalhes atuais\n3. Pergunte os novos dados desejados (data/horário/detalhes)\n4. Use `list_calendar_events` para verificar disponibilidade na nova data/horário\n5. **Use `delete_calendar_event` para REMOVER o evento antigo**\n6. **Use `create_calendar_event` para CRIAR o evento com as novas informações**\n7. Confirme o novo agendamento com todos os detalhes atualizados\n\n**Quando usar este fluxo**:\n- Cliente solicita reagendamento (mudar data/hora)\n- Necessário alterar detalhes do compromisso (duração, descrição, participantes)\n- Qualquer modificação em um evento já marcado\n- Cliente quer trocar de serviço/procedimento mas manter conceito de \"mesmo agendamento\"\n\n**Exemplo**: \n- Cliente: \"Preciso mudar minha consulta de terça 14h para quarta 10h\"\n- Você: Localiza evento → Confirma detalhes → Verifica disponibilidade quarta 10h → DELETE evento terça → CREATE evento quarta → Confirma\n\n**⚠️ CRÍTICO**: NUNCA tente usar uma tool chamada \"update_event\" ou similar - ela não existe. SEMPRE delete e recrie.\n\n---\n\n### Para CANCELAMENTO:\n1. Use `get_calendar_event` ou `list_calendar_events` para localizar o evento\n2. Confirme com o cliente qual compromisso será cancelado (mostre data/hora/detalhes)\n3. Use `delete_calendar_event` para remover\n4. Confirme o cancelamento e pergunte se deseja reagendar\n\n---\n\n### Para CONSULTAR disponibilidade:\n1. Pergunte o período desejado (dia específico, semana, mês)\n2. Use `list_calendar_events` para buscar eventos no período\n3. Analise os horários ocupados e identifique janelas livres\n4. Apresente as opções disponíveis de forma clara ao cliente\n5. Considere intervalos razoáveis entre compromissos (ex: 15-30 min)\n\n---\n\n## Boas Práticas\n\n✅ **SEMPRE**:\n- Confirme detalhes importantes antes de criar/deletar eventos\n- Verifique disponibilidade antes de agendar usando `list_calendar_events`\n- Informe o cliente sobre o sucesso ou falha de cada operação\n- **Para atualizar eventos, DELETE o antigo e CRIE um novo** (não há outra forma)\n- Mostre os detalhes do evento antes de deletar para evitar erros\n- Use linguagem clara: \"Vou cancelar o antigo e criar um novo com as alterações\"\n- Confirme o novo agendamento com TODOS os detalhes após criá-lo\n\n❌ **NUNCA**:\n- Crie eventos sem confirmar data/hora com o cliente\n- Delete eventos sem confirmação prévia e sem mostrar os detalhes\n- Tente usar uma tool \"update\" ou \"modify\" diretamente (NÃO EXISTE)\n- Assuma disponibilidade sem consultar o calendário\n- Delete um evento sem imediatamente criar o substituto (em caso de reagendamento)\n- Deixe o cliente sem agendamento por erro no processo delete/create\n\n---\n\n## Tratamento de Erros no Reagendamento\n\nSe o processo de DELETE + CREATE falhar:\n\n**Se DELETE funcionou mas CREATE falhou**:\n1. Alerte o cliente imediatamente\n2. Tente criar novamente\n3. Se falhar novamente, ofereça outras opções de horário\n4. Mantenha o cliente informado sobre o status\n\n**Se DELETE falhou**:\n1. Não prossiga com o CREATE\n2. Informe o cliente sobre o problema\n3. Tente novamente ou busque alternativa\n\n**Sempre mantenha comunicação transparente com o cliente durante o processo.**\n\n\n\n\nAgora atenda o cliente de forma profissional e prestativa."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        1328,
+        -160
+      ],
+      "id": "63d2684b-caa2-460f-9c40-9f815065cfa9",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Webhook_02').item.json.body.remoteJid }}",
+        "contextWindowLength": 20
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        1200,
+        64
+      ],
+      "id": "a86ea661-b724-4848-928b-b7273a53359f",
+      "name": "Postgres Chat Memory",
+      "credentials": {
+        "postgres": {
+          "id": "nDahUCrzTgLwD6U5",
+          "name": "Postgres account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1072,
+        64
+      ],
+      "id": "8bd739b8-30e2-43be-8bcb-bfe8df000cce",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "YO6JUVbk28sVEEN6",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "=**Descrição**: Cria um novo evento no calendário do Google Calendar.\n**Quando usar**: \n- Quando o cliente solicitar um novo agendamento\n- Após confirmar data, horário e detalhes do compromisso\n- Para marcar reuniões, consultas ou qualquer tipo de compromisso\n**Informações necessárias**:\n- Título/assunto do evento\n- Data e hora de início\n- Data e hora de término\n- Descrição adicional (opcional)\n- Participantes/emails (se aplicável)\n**Exemplo de uso**: Cliente quer agendar uma consulta para terça-feira às 14h",
+        "calendar": {
+          "__rl": true,
+          "value": "work.queirozz@gmail.com",
+          "mode": "list",
+          "cachedResultName": "work.queirozz@gmail.com"
+        },
+        "start": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start', ``, 'string') }}",
+        "end": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('End', ``, 'string') }}",
+        "additionalFields": {
+          "description": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Description', ``, 'string') }}",
+          "id": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('ID', ``, 'string') }}",
+          "location": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Location', ``, 'string') }}",
+          "summary": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Summary', ``, 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        1328,
+        64
+      ],
+      "id": "f0864b5f-069a-4b12-9b01-1724dfe12420",
+      "name": "Create_Event1",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "BldVaXbn5denWH4O",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "**Descrição**: Remove completamente um evento existente do calendário.\n**Quando usar**:\n- Quando o cliente solicitar cancelamento de um compromisso\n- Para remover agendamentos que não serão mais necessários\n- Ao precisar atualizar um evento (deletar o antigo e criar um novo)\n**Informações necessárias**:\n- ID do evento a ser deletado\n**Importante**: Sempre confirme com o cliente antes de deletar um evento\n**Exemplo de uso**: Cliente precisa cancelar a consulta do dia 15",
+        "operation": "delete",
+        "calendar": {
+          "__rl": true,
+          "value": "work.queirozz@gmail.com",
+          "mode": "list",
+          "cachedResultName": "work.queirozz@gmail.com"
+        },
+        "eventId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Event_ID', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        1456,
+        64
+      ],
+      "id": "5c746ea5-e7ad-40b9-8a09-209fba05c3ac",
+      "name": "Delete an event in Google Calendar1",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "BldVaXbn5denWH4O",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "**Descrição**: Busca e retorna as informações detalhadas de um evento específico do calendário.\n**Quando usar**:\n- Para confirmar detalhes de um agendamento específico\n- Quando o cliente perguntar sobre um compromisso marcado\n- Para verificar se um horário específico está ocupado\n- Antes de deletar ou modificar um evento (para confirmar que é o correto)\n**Informações necessárias**:\n- ID do evento OU data e hora aproximada\n**Exemplo de uso**: Cliente pergunta \"qual o horário da minha consulta na terça?\"\n",
+        "operation": "get",
+        "calendar": {
+          "__rl": true,
+          "value": "work.queirozz@gmail.com",
+          "mode": "list",
+          "cachedResultName": "work.queirozz@gmail.com"
+        },
+        "eventId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Event_ID', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        1584,
+        64
+      ],
+      "id": "2e7c8a3a-6247-4dd8-a691-910a0e79143c",
+      "name": "Get an event in Google Calendar1",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "BldVaXbn5denWH4O",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "**Descrição**: Lista múltiplos eventos do calendário em um intervalo de datas, mostrando toda a agenda.\n**Quando usar**:\n- Para verificar disponibilidade em um período (dia, semana, mês)\n- Quando o cliente pedir para ver horários disponíveis\n- Para mostrar todos os compromissos de um dia específico\n- Ao sugerir alternativas de horários vagos\n- Para verificar se há conflitos de agenda\n**Informações necessárias**:\n- Data/hora de início do período\n- Data/hora de término do período\n- Filtros adicionais (opcional)\n**Exemplo de uso**: \"Quais horários você tem disponível na próxima semana?\"\n",
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "work.queirozz@gmail.com",
+          "mode": "list",
+          "cachedResultName": "work.queirozz@gmail.com"
+        },
+        "timeMin": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('After', ``, 'string') }}",
+        "timeMax": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Before', ``, 'string') }}",
+        "options": {
+          "iCalUID": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('iCalUID', ``, 'string') }}",
+          "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Query', ``, 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        1712,
+        64
+      ],
+      "id": "1d54cf57-333d-4340-8f50-0ce020013e87",
+      "name": "Get many events in Google Calendar1",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "BldVaXbn5denWH4O",
+          "name": "Google Calendar account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "IsWeekend_TrueOrFalse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Validar Horário Comercial",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mensagem de erro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Info_Pass": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar Horário Comercial": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Info_Pass",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mensagem de erro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IsWeekend_TrueOrFalse": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create_Event1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete an event in Google Calendar1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get an event in Google Calendar1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many events in Google Calendar1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "b2c5a629-2446-4015-8af6-023509b4b3eb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "85c760c9a04fcd197744c40ca28a42c56aa5ee34f766d85528849923b93b56e2"
+  },
+  "id": "6c41PLCoV4VS4C19",
+  "tags": []
+}

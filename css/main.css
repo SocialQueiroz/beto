@@ -1,5 +1,5 @@
 :root {
-  /* Tema CLARO - Lilás e Branco */
+  /* Tema CLARO - Lilás e Branco (default) */
   --bg-primary: #f8f7fc;
   --bg-secondary: #ffffff;
   --bg-card: rgba(255, 255, 255, 0.7);
@@ -29,6 +29,88 @@
   --glow-purple: 0 0 20px rgba(139, 92, 246, 0.3);
   --glow-white: 0 0 30px rgba(255, 255, 255, 0.5);
 }
+
+/* Tema ESCURO */
+[data-theme="dark"] {
+  --bg-primary: #0f0a1e;
+  --bg-secondary: #1a1330;
+  --bg-card: rgba(26, 19, 48, 0.8);
+  --text-primary: #f8f7fc;
+  --text-secondary: #c4b5fd;
+  --text-muted: #8b7fc7;
+  --accent-primary: #a78bfa;
+  --accent-secondary: #c4b5fd;
+  --accent-light: #4c3d85;
+  --glass-bg: rgba(26, 19, 48, 0.6);
+  --glass-border: rgba(167, 139, 250, 0.2);
+  --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="dark"] body {
+  background: linear-gradient(135deg, #0f0a1e 0%, #1a1330 50%, #0f0a1e 100%);
+}
+
+[data-theme="dark"] .settings-section,
+[data-theme="dark"] .pref-card,
+[data-theme="dark"] .config-card {
+  background: rgba(26, 19, 48, 0.6);
+  border-color: rgba(167, 139, 250, 0.2);
+}
+
+[data-theme="dark"] .theme-option,
+[data-theme="dark"] .pref-select,
+[data-theme="dark"] input,
+[data-theme="dark"] textarea {
+  background: rgba(26, 19, 48, 0.8);
+  border-color: rgba(167, 139, 250, 0.3);
+  color: #f8f7fc;
+}
+
+/* Tema PURPLE (mais vibrante) */
+[data-theme="purple"] {
+  --bg-primary: #ede9fe;
+  --bg-secondary: #f5f3ff;
+  --accent-primary: #7c3aed;
+  --accent-secondary: #8b5cf6;
+}
+
+[data-theme="purple"] body {
+  background: linear-gradient(135deg, #ede9fe 0%, #ddd6fe 50%, #ede9fe 100%);
+}
+
+/* Tema AZUL */
+[data-theme="blue"] {
+  --bg-primary: #eff6ff;
+  --bg-secondary: #ffffff;
+  --text-primary: #1e3a5f;
+  --text-secondary: #3b82f6;
+  --text-muted: #60a5fa;
+  --accent-primary: #3b82f6;
+  --accent-secondary: #60a5fa;
+  --accent-light: #bfdbfe;
+  --glass-border: rgba(59, 130, 246, 0.18);
+}
+
+[data-theme="blue"] body {
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 50%, #eff6ff 100%);
+}
+
+/* Densidade */
+[data-density="compact"] .page-container { padding: 1rem; }
+[data-density="compact"] .kpi-card { padding: 0.75rem; }
+[data-density="compact"] .leads-table td { padding: 0.75rem; }
+
+[data-density="spacious"] .page-container { padding: 3rem; }
+[data-density="spacious"] .kpi-card { padding: 2rem; }
+[data-density="spacious"] .leads-table td { padding: 1.5rem; }
+
+/* Sem animações */
+.no-animations * {
+  animation: none !important;
+  transition: none !important;
+}
+
+
 
 * {
   margin: 0;

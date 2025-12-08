@@ -1,6 +1,10 @@
 import { supabase } from '../lib/supabase.js';
 
 export const AuthService = {
+  // =====================================================
+  // GETTERS E SETTERS
+  // =====================================================
+  
   // Usuário atual (armazenado no localStorage)
   getCurrentUser() {
     const userStr = localStorage.getItem('beto_user');
@@ -14,13 +18,33 @@ export const AuthService = {
       localStorage.removeItem('beto_user');
     }
   },
+  
+  // Super Admin atual
+  getCurrentSuperAdmin() {
+    const adminStr = sessionStorage.getItem('beto_super_admin');
+    return adminStr ? JSON.parse(adminStr) : null;
+  },
+  
+  setCurrentSuperAdmin(admin) {
+    if (admin) {
+      sessionStorage.setItem('beto_super_admin', JSON.stringify(admin));
+    } else {
+      sessionStorage.removeItem('beto_super_admin');
+    }
+  },
 
-  // Login (verificação simples por enquanto)
+  // =====================================================
+  // LOGIN NORMAL (USUÁRIO DE EMPRESA)
+  // =====================================================
+  
   async login(email, password) {
-    // Buscar usuário
+    // Buscar usuário com dados da empresa
     const { data: users, error } = await supabase
       .from('team_members')
-      .select('*')
+      .select(`
+        *,
+        company:companies(id, name, slug, plan, is_active, settings, onboarding_completed)
+      `)
       .eq('email', email)
       .limit(1);
 
@@ -28,19 +52,20 @@ export const AuthService = {
     if (!users || users.length === 0) throw new Error('Usuário não encontrado');
 
     const user = users[0];
+    
+    // Verificar se a empresa está ativa
+    if (user.company && !user.company.is_active) {
+      throw new Error('Empresa suspensa. Entre em contato com o suporte.');
+    }
 
     // Lógica de Verificação de Senha
     let isValid = false;
 
     if (user.must_change_password) {
-      // Se precisa trocar senha, aceita APENAS a senha padrão
       if (password === '123456789') {
         isValid = true;
       }
     } else {
-      // Se já trocou, compara com a senha salva no banco (que estará em texto plano neste MVP)
-      // Nota: O hash inicial do banco é bcrypt, mas ao trocar salvamos em texto plano por não ter backend Node.js aqui.
-      // Então se a senha for igual ao "hash" (nova senha), está ok.
       if (password === user.password_hash) {
         isValid = true;
       }
@@ -61,23 +86,136 @@ export const AuthService = {
 
     return user;
   },
+  
+  // =====================================================
+  // LOGIN SUPER ADMIN (GOD MODE)
+  // =====================================================
+  
+  async loginSuperAdmin(email, password) {
+    const { data: admins, error } = await supabase
+      .from('super_admins')
+      .select('*')
+      .eq('email', email)
+      .eq('is_active', true)
+      .limit(1);
+    
+    if (error) throw new Error('Erro ao buscar admin');
+    if (!admins || admins.length === 0) throw new Error('Admin não encontrado');
+    
+    const admin = admins[0];
+    
+    // Verificar senha
+    if (password !== admin.password_hash) {
+      throw new Error('Senha incorreta');
+    }
+    
+    // Atualizar last_login
+    await supabase
+      .from('super_admins')
+      .update({ last_login: new Date().toISOString() })
+      .eq('id', admin.id);
+    
+    // Salvar sessão
+    this.setCurrentSuperAdmin(admin);
+    
+    return admin;
+  },
 
-  // Logout
+  // =====================================================
+  // LOGOUT
+  // =====================================================
+  
   async logout() {
     const user = this.getCurrentUser();
     if (user) {
-      // Atualizar status offline
-      await supabase
-        .from('team_members')
-        .update({ is_online: false, last_seen: new Date().toISOString() })
-        .eq('id', user.id);
+      try {
+        await supabase
+          .from('team_members')
+          .update({ is_online: false, last_seen: new Date().toISOString() })
+          .eq('id', user.id);
+      } catch (e) {
+        console.error('Error updating logout status:', e);
+      }
     }
+    
     this.setCurrentUser(null);
+    this.setCurrentSuperAdmin(null);
+    
+    // Limpar caches
+    if (window.CompanyService) {
+      window.CompanyService.clearCache();
+    }
+    if (window.PlanService) {
+      window.PlanService.clearCache();
+    }
+  },
+  
+  // =====================================================
+  // IMPERSONAR EMPRESA (SUPER ADMIN)
+  // =====================================================
+  
+  async impersonateCompany(companyId) {
+    const superAdmin = this.getCurrentSuperAdmin();
+    if (!superAdmin) throw new Error('Apenas super admins podem impersonar');
+    
+    // Buscar owner da empresa
+    const { data: owner, error } = await supabase
+      .from('team_members')
+      .select(`
+        *,
+        company:companies(id, name, slug, plan, is_active, settings)
+      `)
+      .eq('company_id', companyId)
+      .eq('is_owner', true)
+      .single();
+    
+    if (error) throw new Error('Erro ao buscar owner');
+    
+    // Salvar sessão de super admin (para poder voltar)
+    sessionStorage.setItem('beto_impersonating', JSON.stringify({
+      superAdmin: superAdmin,
+      startedAt: new Date().toISOString()
+    }));
+    
+    // Logar como owner
+    this.setCurrentUser({
+      ...owner,
+      _impersonated_by: superAdmin.id,
+      _impersonated_at: new Date().toISOString()
+    });
+    
+    return owner;
+  },
+  
+  // Verificar se está impersonando
+  isImpersonating() {
+    const user = this.getCurrentUser();
+    return user && user._impersonated_by;
+  },
+  
+  // Sair da impersonação
+  async exitImpersonation() {
+    const impersonateData = sessionStorage.getItem('beto_impersonating');
+    
+    if (impersonateData) {
+      const { superAdmin } = JSON.parse(impersonateData);
+      sessionStorage.removeItem('beto_impersonating');
+      
+      // Restaurar super admin
+      this.setCurrentSuperAdmin(superAdmin);
+      this.setCurrentUser(null);
+      
+      return true;
+    }
+    
+    return false;
   },
 
-  // Trocar senha
+  // =====================================================
+  // GERENCIAMENTO DE SENHA
+  // =====================================================
+  
   async changePassword(userId, newPassword) {
-    // Salva a nova senha diretamente no campo password_hash
     const { data, error } = await supabase
       .from('team_members')
       .update({ 
@@ -85,12 +223,14 @@ export const AuthService = {
         must_change_password: false
       })
       .eq('id', userId)
-      .select()
+      .select(`
+        *,
+        company:companies(id, name, slug, plan, is_active, settings)
+      `)
       .single();
 
     if (error) throw new Error('Erro ao alterar senha: ' + error.message);
     
-    // Atualizar localStorage com os novos dados
     if (data) {
       this.setCurrentUser(data);
     }
@@ -98,16 +238,31 @@ export const AuthService = {
     return data;
   },
 
-  // Criar novo usuário (apenas email)
-  async createUser(email, fullName, role = 'member') {
+  // =====================================================
+  // CRIAR USUÁRIO (COM COMPANY_ID)
+  // =====================================================
+  
+  async createUser(email, fullName, role = 'member', companyId = null) {
+    // Se não passou companyId, pegar do usuário atual
+    if (!companyId) {
+      const currentUser = this.getCurrentUser();
+      companyId = currentUser?.company_id;
+    }
+    
+    if (!companyId) {
+      throw new Error('Company ID é obrigatório');
+    }
+    
     const { data, error } = await supabase
       .from('team_members')
       .insert([{
         email,
         full_name: fullName || email.split('@')[0],
-        password_hash: '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', // 123456789
+        password_hash: '123456789', // Senha padrão
         role,
-        must_change_password: true
+        company_id: companyId,
+        must_change_password: true,
+        is_owner: false
       }])
       .select()
       .single();
@@ -116,14 +271,57 @@ export const AuthService = {
     return data;
   },
 
-  // Verificar se está autenticado
+  // =====================================================
+  // VERIFICAÇÕES
+  // =====================================================
+  
   isAuthenticated() {
     return this.getCurrentUser() !== null;
   },
+  
+  isSuperAdmin() {
+    return this.getCurrentSuperAdmin() !== null;
+  },
 
-  // Verificar se precisa trocar senha
   mustChangePassword() {
     const user = this.getCurrentUser();
     return user && user.must_change_password;
+  },
+  
+  isOwner() {
+    const user = this.getCurrentUser();
+    return user && user.is_owner;
+  },
+  
+  getRole() {
+    const user = this.getCurrentUser();
+    return user?.role || 'member';
+  },
+  
+  getCompanyId() {
+    const user = this.getCurrentUser();
+    return user?.company_id || null;
+  },
+  
+  // Verificar permissão específica
+  hasPermission(permission) {
+    const user = this.getCurrentUser();
+    if (!user) return false;
+    
+    // Owner tem todas as permissões
+    if (user.is_owner) return true;
+    
+    // Admin tem quase todas
+    if (user.role === 'admin') return true;
+    
+    // Verificar permissões customizadas
+    if (user.permissions && user.permissions[permission]) {
+      return true;
+    }
+    
+    return false;
   }
 };
+
+// Expor globalmente
+window.AuthService = AuthService;

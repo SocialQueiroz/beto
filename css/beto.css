@@ -20,13 +20,13 @@
   gap: 1rem;
 }
 
-.beto-avatar-large {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  border: 3px solid var(--accent-primary);
-  box-shadow: 0 4px 16px rgba(139, 92, 246, 0.3);
+.beto-avatar-large,
+.beto-avatar-header {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
 }
+
 
 .beto-title {
   font-size: 2rem;
@@ -94,12 +94,12 @@
 }
 
 .message-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
-  border: 2px solid var(--accent-primary);
+  object-fit: contain;
 }
+
 
 .message-content {
   background: rgba(255, 255, 255, 0.6);

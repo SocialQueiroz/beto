@@ -30,6 +30,19 @@ export async function renderSettings() {
           </div>
         </div>
 
+        <!-- Seção: Preferências do Usuário -->
+        <div class="settings-section" id="preferences-section">
+          <div class="section-header">
+            <div>
+              <h3>🎨 Preferências</h3>
+              <p class="section-subtitle">Personalize sua experiência no BETO</p>
+            </div>
+          </div>
+          <div id="preferences-content" class="preferences-grid">
+            <div class="loader-container"><div class="spinner"></div></div>
+          </div>
+        </div>
+
         <!-- Seção: Import CSV -->
         <div class="settings-section" id="import-section">
           <div class="section-header">
@@ -82,16 +95,358 @@ export async function renderSettings() {
             <div class="loader-container"><div class="spinner"></div></div>
           </div>
         </div>
+
+        <!-- Seção: Beto AI Config -->
+        <div class="settings-section" id="beto-config-section">
+          <div class="section-header">
+            <div>
+              <h3>🤖 Configurações do Beto AI</h3>
+              <p class="section-subtitle">Personalize como o Beto se comporta e interage</p>
+            </div>
+          </div>
+          <div id="beto-config-content" class="beto-config-grid">
+            <div class="loader-container"><div class="spinner"></div></div>
+          </div>
+        </div>
+
+        <!-- Seção: Automações -->
+        <div class="settings-section" id="automation-section">
+          <div class="section-header">
+            <div>
+              <h3>⚡ Automações</h3>
+              <p class="section-subtitle">Configure disparos automáticos e alertas</p>
+            </div>
+          </div>
+          <div id="automation-content" class="automation-grid">
+            <div class="loader-container"><div class="spinner"></div></div>
+          </div>
+        </div>
       </div>
     </div>
   `;
 
   lucide.createIcons();
   loadProfile();
+  loadPreferences();
   loadUsers();
   loadTags();
   initCSVImport();
+  loadBetoConfig();
+  loadAutomationConfig();
 }
+
+// Carregar preferências do usuário (temas, etc.)
+async function loadPreferences() {
+  const container = document.getElementById('preferences-content');
+  
+  // Buscar preferências salvas no localStorage ou user preferences
+  const savedTheme = localStorage.getItem('beto-theme') || 'light';
+  const savedDensity = localStorage.getItem('beto-density') || 'comfortable';
+  const savedNotifications = localStorage.getItem('beto-notifications') !== 'false';
+  const savedAnimations = localStorage.getItem('beto-animations') !== 'false';
+  const savedSounds = localStorage.getItem('beto-sounds') === 'true';
+  const savedLeadsPerPage = localStorage.getItem('beto-leads-per-page') || '25';
+  
+  container.innerHTML = `
+    <div class="pref-card">
+      <h4><i data-lucide="palette"></i> Tema</h4>
+      <div class="theme-selector">
+        <button class="theme-option ${savedTheme === 'light' ? 'active' : ''}" data-theme="light" onclick="setTheme('light')">
+          <i data-lucide="sun"></i>
+          <span>Claro</span>
+        </button>
+        <button class="theme-option ${savedTheme === 'dark' ? 'active' : ''}" data-theme="dark" onclick="setTheme('dark')">
+          <i data-lucide="moon"></i>
+          <span>Escuro</span>
+        </button>
+        <button class="theme-option ${savedTheme === 'purple' ? 'active' : ''}" data-theme="purple" onclick="setTheme('purple')">
+          <i data-lucide="sparkles"></i>
+          <span>Lilás</span>
+        </button>
+        <button class="theme-option ${savedTheme === 'blue' ? 'active' : ''}" data-theme="blue" onclick="setTheme('blue')">
+          <i data-lucide="droplet"></i>
+          <span>Azul</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="pref-card">
+      <h4><i data-lucide="layout"></i> Densidade</h4>
+      <select id="pref-density" class="pref-select" onchange="setDensity(this.value)">
+        <option value="compact" ${savedDensity === 'compact' ? 'selected' : ''}>Compacto</option>
+        <option value="comfortable" ${savedDensity === 'comfortable' ? 'selected' : ''}>Confortável</option>
+        <option value="spacious" ${savedDensity === 'spacious' ? 'selected' : ''}>Espaçoso</option>
+      </select>
+    </div>
+
+    <div class="pref-card">
+      <h4><i data-lucide="list"></i> Itens por Página</h4>
+      <select id="pref-per-page" class="pref-select" onchange="setLeadsPerPage(this.value)">
+        <option value="10" ${savedLeadsPerPage === '10' ? 'selected' : ''}>10</option>
+        <option value="25" ${savedLeadsPerPage === '25' ? 'selected' : ''}>25</option>
+        <option value="50" ${savedLeadsPerPage === '50' ? 'selected' : ''}>50</option>
+        <option value="100" ${savedLeadsPerPage === '100' ? 'selected' : ''}>100</option>
+      </select>
+    </div>
+
+    <div class="pref-card">
+      <h4><i data-lucide="toggle-left"></i> Opções</h4>
+      <div class="pref-toggles">
+        <label class="pref-toggle">
+          <input type="checkbox" id="pref-notifications" ${savedNotifications ? 'checked' : ''} onchange="togglePref('beto-notifications', this.checked)">
+          <span>Notificações do navegador</span>
+        </label>
+        <label class="pref-toggle">
+          <input type="checkbox" id="pref-animations" ${savedAnimations ? 'checked' : ''} onchange="togglePref('beto-animations', this.checked)">
+          <span>Animações e transições</span>
+        </label>
+        <label class="pref-toggle">
+          <input type="checkbox" id="pref-sounds" ${savedSounds ? 'checked' : ''} onchange="togglePref('beto-sounds', this.checked)">
+          <span>Sons de notificação</span>
+        </label>
+      </div>
+    </div>
+  `;
+  
+  lucide.createIcons();
+}
+
+// Funções de preferências
+window.setTheme = function(theme) {
+  localStorage.setItem('beto-theme', theme);
+  document.body.setAttribute('data-theme', theme);
+  
+  // Atualizar UI
+  document.querySelectorAll('.theme-option').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.theme === theme);
+  });
+};
+
+window.setDensity = function(density) {
+  localStorage.setItem('beto-density', density);
+  document.body.setAttribute('data-density', density);
+};
+
+window.setLeadsPerPage = function(count) {
+  localStorage.setItem('beto-leads-per-page', count);
+};
+
+window.togglePref = function(key, value) {
+  localStorage.setItem(key, value);
+  
+  if (key === 'beto-animations' && !value) {
+    document.body.classList.add('no-animations');
+  } else if (key === 'beto-animations') {
+    document.body.classList.remove('no-animations');
+  }
+};
+
+// Aplicar tema no load
+(function() {
+  const theme = localStorage.getItem('beto-theme') || 'light';
+  const density = localStorage.getItem('beto-density') || 'comfortable';
+  document.body.setAttribute('data-theme', theme);
+  document.body.setAttribute('data-density', density);
+})();
+
+
+// Carregar configurações do Beto AI
+async function loadBetoConfig() {
+  const container = document.getElementById('beto-config-content');
+  const user = AuthService.getCurrentUser();
+  
+  // Buscar configurações salvas
+  const { data: company } = await supabase
+    .from('companies')
+    .select('dna, settings')
+    .eq('id', user?.company?.id)
+    .single();
+  
+  const settings = company?.settings || {};
+  const dna = company?.dna || {};
+  
+  container.innerHTML = `
+    <div class="config-card">
+      <h4>🎭 Personalidade do Beto</h4>
+      <div class="config-options">
+        <label class="config-option">
+          <input type="radio" name="beto-tone" value="friendly" ${settings.beto_tone !== 'formal' ? 'checked' : ''}>
+          <span>Amigável e Informal</span>
+        </label>
+        <label class="config-option">
+          <input type="radio" name="beto-tone" value="formal" ${settings.beto_tone === 'formal' ? 'checked' : ''}>
+          <span>Profissional e Formal</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="config-card">
+      <h4>📊 Score Match Profile</h4>
+      <p class="config-desc">${dna.interview_completed_at ? '✅ Configurado' : '⚠️ Não configurado'}</p>
+      <button class="btn btn-secondary" onclick="window.location.hash = '#/beto'">
+        ${dna.interview_completed_at ? 'Recalibrar' : 'Configurar'} com Beto
+      </button>
+    </div>
+
+    <div class="config-card">
+      <h4>🔔 Notificações do Beto</h4>
+      <div class="config-toggles">
+        <label class="toggle-item">
+          <input type="checkbox" id="notify-hot-leads" ${settings.notify_hot_leads !== false ? 'checked' : ''}>
+          <span>Alertar sobre leads quentes</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="notify-follow-up" ${settings.notify_follow_up !== false ? 'checked' : ''}>
+          <span>Lembrar follow-ups pendentes</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="notify-daily-summary" ${settings.notify_daily_summary === true ? 'checked' : ''}>
+          <span>Resumo diário de performance</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="config-card">
+      <h4>💬 Templates de Mensagem</h4>
+      <textarea id="template-first-contact" class="config-textarea" placeholder="Template para primeiro contato...">${settings.template_first_contact || ''}</textarea>
+      <small>Use {{nome}}, {{cidade}}, {{empresa}} como variáveis</small>
+    </div>
+
+    <div class="config-card full-width">
+      <button class="btn btn-primary" onclick="saveBetoConfig()">
+        <i data-lucide="save"></i>
+        Salvar Configurações do Beto
+      </button>
+    </div>
+  `;
+  
+  lucide.createIcons();
+}
+
+// Salvar configurações do Beto
+window.saveBetoConfig = async function() {
+  const user = AuthService.getCurrentUser();
+  
+  const settings = {
+    beto_tone: document.querySelector('input[name="beto-tone"]:checked')?.value || 'friendly',
+    notify_hot_leads: document.getElementById('notify-hot-leads')?.checked,
+    notify_follow_up: document.getElementById('notify-follow-up')?.checked,
+    notify_daily_summary: document.getElementById('notify-daily-summary')?.checked,
+    template_first_contact: document.getElementById('template-first-contact')?.value
+  };
+  
+  try {
+    const { error } = await supabase
+      .from('companies')
+      .update({ settings })
+      .eq('id', user?.company?.id);
+    
+    if (error) throw error;
+    alert('Configurações salvas com sucesso!');
+  } catch (error) {
+    console.error('Erro ao salvar:', error);
+    alert('Erro ao salvar configurações');
+  }
+};
+
+// Carregar configurações de automação
+async function loadAutomationConfig() {
+  const container = document.getElementById('automation-content');
+  const user = AuthService.getCurrentUser();
+  
+  const { data: company } = await supabase
+    .from('companies')
+    .select('settings')
+    .eq('id', user?.company?.id)
+    .single();
+  
+  const settings = company?.settings || {};
+  
+  container.innerHTML = `
+    <div class="config-card">
+      <h4>🚀 Disparo Top 15</h4>
+      <p class="config-desc">Envia mensagens automáticas para os 15 leads mais bem avaliados diariamente</p>
+      <label class="toggle-item">
+        <input type="checkbox" id="auto-top15" ${settings.auto_top15 === true ? 'checked' : ''}>
+        <span>Ativar disparo automático Top 15</span>
+      </label>
+      <div class="config-sub" style="margin-top: 1rem;">
+        <label>Horário preferencial:</label>
+        <select id="top15-time" class="config-select">
+          <option value="auto" ${settings.top15_time === 'auto' ? 'selected' : ''}>Beto decide o melhor horário</option>
+          <option value="09:00" ${settings.top15_time === '09:00' ? 'selected' : ''}>09:00</option>
+          <option value="10:00" ${settings.top15_time === '10:00' ? 'selected' : ''}>10:00</option>
+          <option value="14:00" ${settings.top15_time === '14:00' ? 'selected' : ''}>14:00</option>
+          <option value="15:00" ${settings.top15_time === '15:00' ? 'selected' : ''}>15:00</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="config-card">
+      <h4>🔔 Alertas Inteligentes</h4>
+      <p class="config-desc">O Beto analisa seus leads e te avisa sobre oportunidades</p>
+      <div class="config-toggles">
+        <label class="toggle-item">
+          <input type="checkbox" id="alert-cold-leads" ${settings.alert_cold_leads !== false ? 'checked' : ''}>
+          <span>Leads esfriando (sem contato há 7+ dias)</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="alert-hot-opportunity" ${settings.alert_hot_opportunity !== false ? 'checked' : ''}>
+          <span>Oportunidades quentes detectadas</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="alert-conversion-tips" ${settings.alert_conversion_tips === true ? 'checked' : ''}>
+          <span>Dicas de conversão personalizadas</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="config-card full-width">
+      <button class="btn btn-primary" onclick="saveAutomationConfig()">
+        <i data-lucide="save"></i>
+        Salvar Automações
+      </button>
+    </div>
+  `;
+  
+  lucide.createIcons();
+}
+
+// Salvar configurações de automação
+window.saveAutomationConfig = async function() {
+  const user = AuthService.getCurrentUser();
+  
+  // Buscar settings atuais
+  const { data: company } = await supabase
+    .from('companies')
+    .select('settings')
+    .eq('id', user?.company?.id)
+    .single();
+  
+  const currentSettings = company?.settings || {};
+  
+  const newSettings = {
+    ...currentSettings,
+    auto_top15: document.getElementById('auto-top15')?.checked,
+    top15_time: document.getElementById('top15-time')?.value,
+    alert_cold_leads: document.getElementById('alert-cold-leads')?.checked,
+    alert_hot_opportunity: document.getElementById('alert-hot-opportunity')?.checked,
+    alert_conversion_tips: document.getElementById('alert-conversion-tips')?.checked
+  };
+  
+  try {
+    const { error } = await supabase
+      .from('companies')
+      .update({ settings: newSettings })
+      .eq('id', user?.company?.id);
+    
+    if (error) throw error;
+    alert('Automações salvas com sucesso!');
+  } catch (error) {
+    console.error('Erro ao salvar:', error);
+    alert('Erro ao salvar automações');
+  }
+};
 
 // Carregar perfil do usuário logado
 async function loadProfile() {

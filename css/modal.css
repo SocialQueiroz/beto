@@ -1,14 +1,20 @@
 .modal-overlay {
-  position: fixed;
-  inset: 0;
-  background-color: rgba(0, 0, 0, 0.5);
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  background-color: rgba(0, 0, 0, 0.5) !important;
   backdrop-filter: blur(4px);
   z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   padding: 1rem;
   animation: fadeIn 0.2s ease-out;
+  overflow-y: auto;
 }
 
 .modal-container {
@@ -22,6 +28,9 @@
   display: flex;
   flex-direction: column;
   animation: slideUp 0.3s ease-out;
+  margin: 0 auto !important;
+  position: relative !important;
+  overflow-y: auto;
 }
 
 @keyframes slideUp {
@@ -122,18 +131,26 @@
   padding: 1.5rem;
   overflow-y: auto;
   flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .modal-details-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  grid-template-columns: 1fr;
   gap: 1.5rem;
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
 }
 
 .modal-field {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+  width: 100% !important;
 }
 
 .modal-field-label {
@@ -142,17 +159,20 @@
   color: var(--text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  margin-bottom: 0.5rem;
 }
 
 .modal-field-value {
-  display: flex;
+  display: flex !important;
   align-items: center;
   gap: 0.5rem;
-  color: white;
-  padding: 0.75rem;
-  background-color: var(--bg-primary);
-  border-radius: 0.5rem;
-  border: 1px solid var(--bg-card);
+  color: var(--text-primary) !important;
+  padding: 0.75rem 1rem !important;
+  background-color: rgba(139, 92, 246, 0.05) !important;
+  border-radius: 0.5rem !important;
+  border: 1px solid rgba(139, 92, 246, 0.2) !important;
+  width: 100% !important;
+  box-sizing: border-box;
 }
 
 .modal-field-value i {
@@ -352,4 +372,50 @@
   padding: 3rem 1rem;
   color: var(--text-secondary);
   font-size: 0.9375rem;
+}
+
+/* Modal Input Fields */
+.modal-input {
+  width: 100%;
+  padding: 0.875rem 1rem;
+  background: var(--bg-primary);
+  border: 1px solid rgba(139, 92, 246, 0.2);
+  border-radius: 0.5rem;
+  color: var(--text-primary);
+  font-size: 0.9375rem;
+  font-family: inherit;
+  transition: all 0.2s ease;
+}
+
+.modal-input:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+  background: rgba(139, 92, 246, 0.05);
+}
+
+.modal-input::placeholder {
+  color: var(--text-muted);
+}
+
+select.modal-input {
+  cursor: pointer;
+}
+
+/* Força centralização do admin modal */
+#admin-modal {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+#admin-modal .modal-container {
+  margin: 0 auto !important;
+  position: relative !important;
 }

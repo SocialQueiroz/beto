@@ -1,8 +1,23 @@
 import { AuthService } from '../services/AuthService.js';
 
-export function renderSidebar() {
+// Lista de emails de super admins (ÚNICO email autorizado)
+const SUPER_ADMIN_EMAIL = 'social.queirozz@gmail.com';
+
+// Verificação simples de super admin
+function checkIsSuperAdmin() {
+  const user = AuthService.getCurrentUser();
+  if (!user || !user.email) return false;
+  
+  // APENAS este email específico
+  return user.email.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase();
+}
+
+export async function renderSidebar() {
   const sidebar = document.getElementById('sidebar');
   const user = AuthService.getCurrentUser();
+  
+  // Verificar se é super admin (síncrono, sem cache compartilhado)
+  const isSuperAdmin = checkIsSuperAdmin();
   
   const navItems = [
     { path: '/', icon: 'list', label: 'Leads' },
@@ -14,8 +29,13 @@ export function renderSidebar() {
     { path: '/calendar', icon: 'calendar', label: 'Agenda' },
     { path: '/analytics', icon: 'bar-chart-3', label: 'Análise' },
     { path: '/beto', icon: 'bot', label: 'Beto AI' },
+    { path: '/campaigns', icon: 'rocket', label: 'Campanhas' },
+    { path: '/integrations', icon: 'plug', label: 'Integrações' },
     { path: '/settings', icon: 'settings', label: 'Configurações' }
   ];
+
+
+
 
   const currentPath = window.location.hash.slice(1) || '/';
   
@@ -44,6 +64,13 @@ export function renderSidebar() {
           <span>${item.label}</span>
         </a>
       `).join('')}
+      
+      ${isSuperAdmin ? `
+        <a href="#/admin" class="nav-link ${currentPath.startsWith('/admin') ? 'active' : ''}">
+          <i data-lucide="shield"></i>
+          <span>Admin</span>
+        </a>
+      ` : ''}
     </nav>
 
     <div class="sidebar-user">

@@ -131,6 +131,44 @@ function renderDashboard() {
       </div>
     </div>
 
+    <!-- BETO Score Section -->
+    <div class="beto-score-section" style="margin-bottom: 2rem;">
+      <div class="kpi-grid" style="grid-template-columns: repeat(3, 1fr);">
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background: rgba(168, 85, 247, 0.2); color: #a855f7;">
+            <i data-lucide="brain"></i>
+          </div>
+          <div class="kpi-content">
+            <span class="kpi-label">Leads Analisados</span>
+            <span class="kpi-value">${metrics.analyzedLeads}</span>
+            <span class="kpi-change positive">${metrics.analyzedPercent}% do total</span>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background: rgba(16, 185, 129, 0.2); color: #10b981;">
+            <i data-lucide="thumbs-up"></i>
+          </div>
+          <div class="kpi-content">
+            <span class="kpi-label">BETO Score Médio</span>
+            <span class="kpi-value">${metrics.avgBetoScore.toFixed(1)}</span>
+            <span class="kpi-change ${metrics.avgBetoScore >= 6 ? 'positive' : 'negative'}">${metrics.avgBetoScore >= 6 ? 'Bom!' : 'Melhorar filtros'}</span>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background: rgba(59, 130, 246, 0.2); color: #3b82f6;">
+            <i data-lucide="target"></i>
+          </div>
+          <div class="kpi-content">
+            <span class="kpi-label">Alta Qualidade (Score ≥ 7)</span>
+            <span class="kpi-value">${metrics.highQualityLeads}</span>
+            <span class="kpi-change positive">${metrics.highQualityPercent}% dos analisados</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Charts Grid -->
     <div class="charts-grid">
       <!-- Revenue Chart -->
@@ -144,20 +182,20 @@ function renderDashboard() {
         <canvas id="revenue-chart"></canvas>
       </div>
 
+      <!-- BETO Score Distribution -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>Distribuição BETO Score</h3>
+        </div>
+        <canvas id="score-chart"></canvas>
+      </div>
+
       <!-- Funnel Chart -->
       <div class="chart-card">
         <div class="chart-header">
           <h3>Funil de Conversão</h3>
         </div>
         <canvas id="funnel-chart"></canvas>
-      </div>
-
-      <!-- Source Distribution -->
-      <div class="chart-card">
-        <div class="chart-header">
-          <h3>Leads por Origem</h3>
-        </div>
-        <canvas id="source-chart"></canvas>
       </div>
 
       <!-- Temperature Distribution -->
@@ -176,6 +214,7 @@ function renderDashboard() {
         <canvas id="city-chart"></canvas>
       </div>
     </div>
+
 
     <!-- Performance Table -->
     <div class="performance-table-card">
@@ -211,6 +250,18 @@ function calculateMetrics(leads) {
   const conversionRate = totalLeads > 0 ? (closedLeads / totalLeads) * 100 : 0;
   const avgTicket = totalLeads > 0 ? totalRevenue / totalLeads : 0;
 
+  // BETO Score metrics
+  const analyzedLeads = leads.filter(l => l.beto_score || l.enrichment_data?.beto_analysis).length;
+  const analyzedPercent = totalLeads > 0 ? ((analyzedLeads / totalLeads) * 100).toFixed(0) : 0;
+  
+  const leadsWithScore = leads.filter(l => l.beto_score || l.enrichment_data?.beto_analysis?.normalized_score);
+  const avgBetoScore = leadsWithScore.length > 0 
+    ? leadsWithScore.reduce((sum, l) => sum + (l.beto_score || l.enrichment_data?.beto_analysis?.normalized_score || 0), 0) / leadsWithScore.length 
+    : 0;
+  
+  const highQualityLeads = leadsWithScore.filter(l => (l.beto_score || l.enrichment_data?.beto_analysis?.normalized_score || 0) >= 7).length;
+  const highQualityPercent = analyzedLeads > 0 ? ((highQualityLeads / analyzedLeads) * 100).toFixed(0) : 0;
+
   // Mock growth data (in a real app, compare with previous period)
   const revenueGrowth = Math.floor(Math.random() * 30) + 5;
   const leadsGrowth = Math.floor(Math.random() * 20) - 5;
@@ -225,9 +276,16 @@ function calculateMetrics(leads) {
     revenueGrowth,
     leadsGrowth,
     conversionGrowth,
-    ticketGrowth
+    ticketGrowth,
+    // BETO Score
+    analyzedLeads,
+    analyzedPercent,
+    avgBetoScore,
+    highQualityLeads,
+    highQualityPercent
   };
 }
+
 
 function renderTopPerformers(leads) {
   const sorted = [...leads]

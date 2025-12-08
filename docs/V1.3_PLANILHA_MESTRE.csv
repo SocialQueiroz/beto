@@ -1,0 +1,14 @@
+Categoria,Funcionalidade,Status,Prioridade,Descrição Detalhada
+🧠 CORE INTELLIGENCE,Mateus Engine (Scoring),✅ CONCLUÍDO,Alta,Algoritmo que analisa leads e atribui notas de 0-1000 baseado em 5 pilares.
+🧠 CORE INTELLIGENCE,Integração OpenAI,✅ CONCLUÍDO,Alta,Uso da GPT-4o-mini para leitura de dados e justificativa (reasoning) dos scores.
+🧠 CORE INTELLIGENCE,Fallback Inteligente,✅ CONCLUÍDO,Média,Heurísticas para garantir notas mesmo quando a IA falha.
+📊 INTERFACE & UX,Ordenação de Tabelas,✅ CONCLUÍDO,Média,Headers clicáveis para ordenar por Score, Nome, Data, etc.
+📊 INTERFACE & UX,Dark Mode,✅ CONCLUÍDO,Baixa,Tema escuro persistente e configurações de aparência.
+🤖 AUTOMAÇÃO,Beto Agent (Campanhas),✅ CONCLUÍDO,Alta,Sistema de seleção automática dos Top 15 leads e geração de mensagens.
+🤖 AUTOMAÇÃO,Integração n8n (Webhook),🚧 PENDENTE,Alta,Conectar o botão de disparo com o workflow do n8n para envio real.
+🏢 ARQUITETURA SAAS,Tabela Companies,📋 A FAZER,Crítica,Criar estrutura de banco de dados para suportar múltiplas empresas.
+🏢 ARQUITETURA SAAS,RLS (Segurança),📋 A FAZER,Crítica,Implementar Row Level Security para isolar dados de cada cliente.
+🔌 INTEGRAÇÕES,WhatsApp Plug & Play,📋 A FAZER,Alta,Fluxo de criação de instância dinâmica na Evolution API via QR Code.
+🔌 INTEGRAÇÕES,Email Chat View,📋 A FAZER,Média,Interface de email visualizada como chat (thread) unificado.
+🎯 ONBOARDING,Chat Inicial (Setup),📋 A FAZER,Alta,Beto entrevista o usuário para definir o nicho e o objetivo (GOL).
+🎯 ONBOARDING,Definição de DNA,📋 A FAZER,Alta,Gerar JSON de configuração oculto que adapta o algoritmo ao cliente.

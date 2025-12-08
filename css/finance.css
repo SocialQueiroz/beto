@@ -264,6 +264,27 @@
   color: #ef4444;
 }
 
+.status-badge.basic {
+  background: rgba(107, 114, 128, 0.1);
+  color: #6b7280;
+}
+
+.status-badge.growth {
+  background: rgba(59, 130, 246, 0.1);
+  color: #3b82f6;
+}
+
+.status-badge.pro {
+  background: rgba(139, 92, 246, 0.1);
+  color: #8b5cf6;
+}
+
+.status-badge.enterprise {
+  background: rgba(245, 158, 11, 0.1);
+  color: #f59e0b;
+}
+
+
 .empty-charges {
   text-align: center;
   padding: 4rem 1rem !important;

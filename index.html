@@ -3,41 +3,53 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Beto</title>
-    <link rel="icon" type="image/png" href="src/assets/beto_icon.png">
+    <title>Beto CRM - Gerenciamento Inteligente de Leads</title>
     
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     
-    <!-- Styles -->
-    <!-- Styles -->
-    <link rel="stylesheet" href="css/main.css?v=31">
-    <link rel="stylesheet" href="css/sidebar.css?v=31">
-    <link rel="stylesheet" href="css/leads-list.css?v=31">
-    <link rel="stylesheet" href="css/modal.css?v=31">
-    <link rel="stylesheet" href="css/pipeline.css?v=31">
-    <link rel="stylesheet" href="css/tasks.css?v=31">
-    <link rel="stylesheet" href="css/contracts.css?v=31">
-    <link rel="stylesheet" href="css/finance.css?v=31">
-    <link rel="stylesheet" href="css/settings.css?v=31">
-    <link rel="stylesheet" href="css/analytics.css?v=31">
-    <link rel="stylesheet" href="css/calendar.css?v=31">
-    <link rel="stylesheet" href="css/beto.css?v=31">
-    <link rel="stylesheet" href="css/login.css?v=31">
-    <link rel="stylesheet" href="css/team.css?v=31">
-    <link rel="stylesheet" href="css/thermometer.css?v=31">
-
-    <!-- Scripts -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- CSS -->
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/sidebar.css">
+    <link rel="stylesheet" href="css/leads-list.css">
+    <link rel="stylesheet" href="css/modal.css">
+    <link rel="stylesheet" href="css/pipeline.css">
+    <link rel="stylesheet" href="css/tasks.css?v=2">
+    <link rel="stylesheet" href="css/contracts.css?v=5">
+    <link rel="stylesheet" href="css/finance.css?v=2">
+    <link rel="stylesheet" href="css/settings.css">
+    <link rel="stylesheet" href="css/analytics.css?v=2">
+    <link rel="stylesheet" href="css/calendar.css">
+    <link rel="stylesheet" href="css/beto.css">
+    <link rel="stylesheet" href="css/login.css">
+    <link rel="stylesheet" href="css/team.css">
+    <link rel="stylesheet" href="css/thermometer.css?v=2">
+    <link rel="stylesheet" href="css/upgrade.css?v=1">
+    <link rel="stylesheet" href="css/admin.css?v=1">
+    <link rel="stylesheet" href="css/onboarding.css?v=1">
+    <link rel="stylesheet" href="css/integrations.css?v=1">
+    <link rel="stylesheet" href="css/beto-score.css?v=1">
+    <link rel="stylesheet" href="css/goal-interview.css?v=1">
+    <link rel="stylesheet" href="css/campaigns.css?v=1">
+    <link rel="stylesheet" href="css/responsive.css?v=1">
     
+    <!-- Lucide Icons (CDN) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
     <div id="app-container"></div> <!-- Login ou App -->
     
     <div id="app" class="app-container" style="display: none;">
+        <!-- Mobile Menu Toggle -->
+        <button class="mobile-menu-toggle" id="mobile-menu-btn" onclick="toggleMobileMenu()">
+            <i data-lucide="menu"></i>
+        </button>
+        
+        <!-- Sidebar Overlay -->
+        <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleMobileMenu()"></div>
+        
         <!-- Sidebar -->
         <aside id="sidebar"></aside>
         
@@ -45,6 +57,7 @@
         <main id="main-content" class="main-content">
             <div id="page-container" class="page-container"></div>
         </main>
+
     </div>
 
     <!-- Supabase JS Client (CDN) -->
@@ -57,6 +70,40 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     
     <!-- App Entry Point -->
-    <script type="module" src="js/app.js?v=38"></script>
+    <script type="module" src="js/app.js?v=29"></script>
+    
+    <!-- Mobile Menu Toggle Function -->
+    <script>
+      function toggleMobileMenu() {
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebar-overlay');
+        const btn = document.getElementById('mobile-menu-btn');
+        
+        sidebar.classList.toggle('open');
+        overlay.classList.toggle('show');
+        
+        // Update icon
+        const icon = btn.querySelector('i');
+        if (sidebar.classList.contains('open')) {
+          icon.setAttribute('data-lucide', 'x');
+        } else {
+          icon.setAttribute('data-lucide', 'menu');
+        }
+        if (window.lucide) window.lucide.createIcons();
+      }
+      
+      // Close menu when clicking a link
+      document.addEventListener('click', (e) => {
+        if (e.target.closest('.nav-link')) {
+          const sidebar = document.getElementById('sidebar');
+          const overlay = document.getElementById('sidebar-overlay');
+          if (sidebar?.classList.contains('open')) {
+            sidebar.classList.remove('open');
+            overlay.classList.remove('show');
+          }
+        }
+      });
+    </script>
 </body>
 </html>
+
