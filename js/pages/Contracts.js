@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase.js';
+import { AuthService } from '../services/AuthService.js';
 
 let contracts = [];
 let templates = [];
@@ -97,6 +98,9 @@ export async function renderContracts() {
 }
 
 async function loadContracts() {
+  const user = AuthService.getCurrentUser();
+  const companyId = user?.company?.id;
+  
   try {
     const { data, error } = await supabase
       .from('contracts')
@@ -104,6 +108,7 @@ async function loadContracts() {
         *,
         leads_pipeline (title)
       `)
+      .eq('company_id', companyId)
       .order('created_at', { ascending: false });
 
     if (error) throw error;
@@ -116,13 +121,20 @@ async function loadContracts() {
 }
 
 async function loadTemplates() {
-  const { data } = await supabase.from('contract_templates').select('*');
+  const user = AuthService.getCurrentUser();
+  const companyId = user?.company?.id;
+  
+  const { data } = await supabase
+    .from('contract_templates')
+    .select('*')
+    .eq('company_id', companyId);
   templates = data || [];
 
   if (templates.length === 0) {
-    // Create a default template for testing
+    // Create a default template for this company
     const defaultTemplate = {
-      nome: 'Contrato Padrão MTC',
+      company_id: companyId,
+      nome: 'Contrato Padrão',
       conteudo_base: `
         <h1>CONTRATO DE PRESTAÇÃO DE SERVIÇOS</h1>
         <p><strong>CONTRATANTE:</strong> {{nome_cliente}}</p>
@@ -130,7 +142,7 @@ async function loadTemplates() {
         <p><strong>DATA:</strong> {{data}}</p>
         <hr>
         <h3>OBJETO</h3>
-        <p>O presente contrato tem por objeto a prestação de serviços de consultoria em Medicina Tradicional Chinesa.</p>
+        <p>O presente contrato tem por objeto a prestação de serviços conforme acordado.</p>
         <h3>VALOR</h3>
         <p>Pelos serviços prestados, o CONTRATANTE pagará ao CONTRATADO a quantia de <strong>{{valor}}</strong>.</p>
         <br>
@@ -140,13 +152,19 @@ async function loadTemplates() {
     };
     
     await supabase.from('contract_templates').insert(defaultTemplate);
-    const { data: newData } = await supabase.from('contract_templates').select('*');
+    const { data: newData } = await supabase.from('contract_templates').select('*').eq('company_id', companyId);
     templates = newData || [];
   }
 }
 
 async function loadLeads() {
-  const { data } = await supabase.from('leads_pipeline').select('id, title, city, ticket_estimado');
+  const user = AuthService.getCurrentUser();
+  const companyId = user?.company?.id;
+  
+  const { data } = await supabase
+    .from('leads_pipeline')
+    .select('id, title, city, ticket_estimado')
+    .eq('company_id', companyId);
   leads = data || [];
 }
 

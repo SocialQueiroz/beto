@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase.js';
+import { AuthService } from '../services/AuthService.js';
 
 let allLeads = [];
 let charts = {};
@@ -40,14 +41,19 @@ export async function renderAnalytics() {
 }
 
 async function loadAnalytics(period = '90') {
+  const user = AuthService.getCurrentUser();
+  const companyId = user?.company?.id;
+  
   try {
     const { data, error } = await supabase
       .from('leads_pipeline')
-      .select('*');
+      .select('*')
+      .eq('company_id', companyId);
     
     if (error) throw error;
     
     allLeads = filterByPeriod(data || [], period);
+
     renderDashboard();
   } catch (error) {
     console.error('Error loading analytics:', error);

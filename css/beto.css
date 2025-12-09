@@ -303,4 +303,98 @@
   .suggestion-chip {
     width: 100%;
   }
+  
+  .beto-status-indicator {
+    width: 100%;
+  }
 }
+
+/* =====================================================
+   BETO STATUS EMOCIONAL
+   ===================================================== */
+
+.beto-status-indicator {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 12px 16px;
+  background: rgba(139, 92, 246, 0.05);
+  border-radius: 16px;
+  border: 1px solid rgba(139, 92, 246, 0.1);
+}
+
+.status-mood {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-emoji {
+  font-size: 1.5rem;
+}
+
+.status-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.status-energy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  width: 100%;
+}
+
+.energy-bar {
+  width: 100px;
+  height: 6px;
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.energy-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s ease, background 0.3s ease;
+}
+
+.energy-label {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
+/* Mensagens Proativas */
+.proactive-message {
+  animation: proactiveSlide 0.5s ease;
+}
+
+.proactive-message .message-content.proactive {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(16, 185, 129, 0.1));
+  border: 1px dashed rgba(139, 92, 246, 0.3);
+}
+
+.proactive-badge {
+  display: inline-block;
+  background: rgba(139, 92, 246, 0.2);
+  color: var(--accent-primary);
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 20px;
+  margin-bottom: 8px;
+}
+
+@keyframes proactiveSlide {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+

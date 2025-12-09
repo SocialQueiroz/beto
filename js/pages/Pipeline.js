@@ -277,19 +277,32 @@ function updatePipelineSelector() {
 
 async function loadPipelines() {
   const user = AuthService.getCurrentUser();
+  const companyId = user?.company?.id;
+  
   try {
     const { data, error } = await supabase
       .from('pipelines')
       .select('*')
+      .eq('company_id', companyId)
       .order('created_at', { ascending: true });
 
     if (error) throw error;
     
     pipelines = data || [];
     
-    // Selecionar a primeira pipeline ou a MTC por padrão
-    currentPipeline = pipelines.find(p => p.nome === 'MTC') || pipelines[0] || null;
+    // Se não houver pipeline, criar uma padrão
+    if (pipelines.length === 0 && companyId) {
+      const { data: newPipeline } = await supabase.from('pipelines').insert({
+        company_id: companyId,
+        nome: 'Pipeline Principal',
+        etapas: ['Lead', 'Contato Inicial', 'Qualificado', 'Proposta', 'Negociação', 'Fechado'],
+        color: '#8b5cf6'
+      }).select().single();
+      
+      if (newPipeline) pipelines = [newPipeline];
+    }
     
+    currentPipeline = pipelines[0] || null;
     updatePipelineSelector();
   } catch (error) {
     console.error('Error loading pipelines:', error);
@@ -299,11 +312,15 @@ async function loadPipelines() {
 
 async function loadLeads() {
   if (!currentPipeline) return;
+  
+  const user = AuthService.getCurrentUser();
+  const companyId = user?.company?.id;
 
   try {
     const { data, error } = await supabase
       .from('leads_pipeline')
       .select('*')
+      .eq('company_id', companyId)
       .eq('pipeline_id', currentPipeline.id)
       .order('data_cadastro', { ascending: false });
 
@@ -315,6 +332,7 @@ async function loadLeads() {
     console.error('Error loading leads:', error);
   }
 }
+
 
 function renderBoard() {
   const board = document.getElementById('kanban-board');

@@ -88,6 +88,77 @@ export const AuthService = {
   },
   
   // =====================================================
+  // REGISTRO (CRIAR NOVA CONTA)
+  // =====================================================
+  
+  async register(companyName, fullName, email, password) {
+    // 1. Criar a empresa
+    const { data: company, error: companyError } = await supabase
+      .from('companies')
+      .insert({
+        name: companyName,
+        plan: 'basic',
+        setup_completed: false
+      })
+      .select()
+      .single();
+    
+    if (companyError) {
+      throw new Error('Erro ao criar empresa: ' + companyError.message);
+    }
+    
+    // 2. Criar o usuário (owner da empresa)
+    const { data: user, error: userError } = await supabase
+      .from('team_members')
+      .insert({
+        company_id: company.id,
+        full_name: fullName,
+        email: email,
+        password: password, // Em produção, fazer hash!
+        role: 'admin',
+        is_owner: true,
+        is_company_admin: true,
+        first_login: false,
+        password_changed: true
+      })
+      .select()
+      .single();
+    
+    if (userError) {
+      // Deletar a empresa criada se falhar ao criar usuário
+      await supabase.from('companies').delete().eq('id', company.id);
+      throw new Error('Erro ao criar usuário: ' + userError.message);
+    }
+    
+    // 3. Criar pipeline padrão
+    await supabase.from('pipelines').insert({
+      company_id: company.id,
+      nome: 'Pipeline Principal',
+      etapas: JSON.stringify(['Lead', 'Contato Inicial', 'Qualificado', 'Proposta', 'Negociação', 'Fechado']),
+      color: '#8b5cf6',
+      created_by: user.id
+    });
+    
+    // 4. Criar integrações padrão
+    await supabase.from('company_integrations').insert([
+      { company_id: company.id, integration_type: 'whatsapp', is_active: false },
+      { company_id: company.id, integration_type: 'email', is_active: false },
+      { company_id: company.id, integration_type: 'calendar', is_active: false }
+    ]);
+    
+    // 5. Montar objeto do usuário com empresa
+    const fullUser = {
+      ...user,
+      company: company,
+      must_change_password: false
+    };
+    
+    this.setCurrentUser(fullUser);
+    
+    return fullUser;
+  },
+  
+  // =====================================================
   // LOGIN SUPER ADMIN (GOD MODE)
   // =====================================================
   

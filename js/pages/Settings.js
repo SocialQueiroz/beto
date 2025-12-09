@@ -121,6 +121,19 @@ export async function renderSettings() {
             <div class="loader-container"><div class="spinner"></div></div>
           </div>
         </div>
+        
+        <!-- Seção: Integrações -->
+        <div class="settings-section" id="integrations-section">
+          <div class="section-header">
+            <div>
+              <h3>🔗 Integrações</h3>
+              <p class="section-subtitle">Conecte suas ferramentas favoritas</p>
+            </div>
+          </div>
+          <div id="integrations-content" class="integrations-grid">
+            <div class="loader-container"><div class="spinner"></div></div>
+          </div>
+        </div>
       </div>
     </div>
   `;
@@ -133,7 +146,9 @@ export async function renderSettings() {
   initCSVImport();
   loadBetoConfig();
   loadAutomationConfig();
+  loadIntegrationsSection();
 }
+
 
 // Carregar preferências do usuário (temas, etc.)
 async function loadPreferences() {
@@ -1023,3 +1038,234 @@ window.removeProfilePhoto = async () => {
     alert('❌ Erro ao remover foto');
   }
 };
+
+// =====================================================
+// INTEGRAÇÕES (SEÇÃO DENTRO DE SETTINGS)
+// =====================================================
+
+const INTEGRATIONS_CONFIG = [
+  {
+    id: 'whatsapp',
+    name: 'WhatsApp',
+    icon: 'message-circle',
+    description: 'Envie mensagens automáticas',
+    color: '#25D366'
+  },
+  {
+    id: 'email',
+    name: 'Gmail',
+    icon: 'mail',
+    description: 'Conecte seu Gmail',
+    color: '#EA4335'
+  },
+  {
+    id: 'calendar',
+    name: 'Google Calendar',
+    icon: 'calendar',
+    description: 'Sincronize agendamentos',
+    color: '#4285F4'
+  },
+  {
+    id: 'drive',
+    name: 'Google Drive',
+    icon: 'hard-drive',
+    description: 'Armazene arquivos da equipe',
+    color: '#1FA463'
+  },
+  {
+    id: 'asaas',
+    name: 'Asaas',
+    icon: 'credit-card',
+    description: 'Gestão financeira e cobranças',
+    color: '#00C853'
+  }
+];
+
+
+async function loadIntegrationsSection() {
+  const container = document.getElementById('integrations-content');
+  const user = AuthService.getCurrentUser();
+  
+  if (!user?.company?.id) {
+    container.innerHTML = '<p class="text-muted">Faça login para ver integrações</p>';
+    return;
+  }
+  
+  // Carregar status das integrações
+  const { data: integrations } = await supabase
+    .from('company_integrations')
+    .select('*')
+    .eq('company_id', user.company.id);
+  
+  const integrationsMap = {};
+  (integrations || []).forEach(i => {
+    integrationsMap[i.integration_type] = i;
+  });
+  
+  container.innerHTML = `
+    <div class="integrations-cards">
+      ${INTEGRATIONS_CONFIG.map(int => {
+        const status = integrationsMap[int.id];
+        const isActive = status?.is_active;
+        
+        return `
+          <div class="integration-mini-card ${isActive ? 'active' : ''}">
+            <div class="integration-icon" style="background: ${int.color}20; color: ${int.color};">
+              <i data-lucide="${int.icon}"></i>
+            </div>
+            <div class="integration-info">
+              <h4>${int.name}</h4>
+              <p>${int.description}</p>
+            </div>
+            <button class="btn-integration ${isActive ? 'connected' : ''}" onclick="openIntegrationModal('${int.id}')">
+              ${isActive ? '<i data-lucide="check-circle"></i> Conectado' : '<i data-lucide="link"></i> Conectar'}
+            </button>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+  
+  lucide.createIcons();
+}
+
+// Abrir modal de integração
+window.openIntegrationModal = function(type) {
+  if (type === 'whatsapp') {
+    // Import dinâmico do modal de WhatsApp
+    import('./Integrations.js').then(module => {
+      if (window.Integrations) {
+        window.Integrations.connect('whatsapp');
+      }
+    });
+  } else if (type === 'email' || type === 'calendar' || type === 'drive') {
+    // Usar a função de conexão Google direta (todos usam OAuth Google)
+    connectWithGoogleFromSettings(type);
+  } else if (type === 'asaas') {
+    // Modal para Asaas
+    showAsaasModal();
+  }
+};
+
+
+// Conectar com Google a partir das Settings
+async function connectWithGoogleFromSettings(source) {
+  const { CONFIG } = await import('../lib/config.js');
+  const user = AuthService.getCurrentUser();
+  
+  const { clientId, scopes } = CONFIG.google;
+  const redirectUri = `${window.location.origin}/auth/google/callback`;
+  
+  // Armazenar info no localStorage
+  localStorage.setItem('google_oauth_state', JSON.stringify({
+    company_id: user.company.id,
+    source: source,
+    timestamp: Date.now()
+  }));
+  
+  const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?` +
+    `client_id=${encodeURIComponent(clientId)}` +
+    `&redirect_uri=${encodeURIComponent(redirectUri)}` +
+    `&response_type=code` +
+    `&scope=${encodeURIComponent(scopes.join(' '))}` +
+    `&access_type=offline` +
+    `&prompt=consent`;
+  
+  // Abrir popup
+  const popup = window.open(authUrl, 'google-oauth', 'width=500,height=600,menubar=no,toolbar=no');
+  
+  if (!popup) {
+    window.location.href = authUrl;
+    return;
+  }
+  
+  alert('Complete a autorização na janela que abriu. Após autorizar, a integração estará ativa!');
+}
+
+// Modal de integração Asaas
+function showAsaasModal() {
+  const user = AuthService.getCurrentUser();
+  
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay';
+  modal.id = 'asaas-modal';
+  modal.innerHTML = `
+    <div class="modal-container" style="max-width: 500px;">
+      <div class="modal-header">
+        <h2 style="color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+          <i data-lucide="credit-card" style="color: #00C853;"></i>
+          Conectar Asaas
+        </h2>
+        <button class="modal-close-btn" onclick="document.getElementById('asaas-modal').remove()">
+          <i data-lucide="x" style="width: 24px; height: 24px;"></i>
+        </button>
+      </div>
+      <div class="modal-content">
+        <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+          Conecte sua conta Asaas para gerenciar cobranças e ver seu painel financeiro.
+        </p>
+        
+        <form id="asaas-config-form">
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label style="display: block; margin-bottom: 0.5rem; font-weight: 600;">API Key do Asaas</label>
+            <input type="password" id="asaas-api-key" required 
+              placeholder="$aact_prod_..."
+              style="width: 100%; padding: 0.75rem; border-radius: 8px; border: 1px solid rgba(0,200,83,0.3); background: var(--bg-secondary); color: var(--text-primary);">
+            <small style="color: var(--text-muted); display: block; margin-top: 0.5rem;">
+              Encontre em: <a href="https://www.asaas.com/admin/settings" target="_blank" style="color: #00C853;">Asaas → Configurações → Integrações → API</a>
+            </small>
+          </div>
+          
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+              <input type="checkbox" id="asaas-sandbox" style="width: 18px; height: 18px;">
+              <span>Usar ambiente Sandbox (testes)</span>
+            </label>
+          </div>
+          
+          <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem; background: #00C853;">
+            <i data-lucide="check" style="width: 16px; height: 16px;"></i>
+            Salvar e Conectar
+          </button>
+        </form>
+      </div>
+    </div>
+  `;
+  
+  document.body.appendChild(modal);
+  if (window.lucide) window.lucide.createIcons();
+  
+  // Form submit
+  document.getElementById('asaas-config-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const apiKey = document.getElementById('asaas-api-key').value;
+    const isSandbox = document.getElementById('asaas-sandbox').checked;
+    
+    try {
+      const { error } = await supabase.from('company_integrations').upsert({
+        company_id: user.company.id,
+        integration_type: 'asaas',
+        settings: {
+          api_key: apiKey,
+          sandbox: isSandbox,
+          connected_at: new Date().toISOString()
+        },
+        is_active: true
+      }, {
+        onConflict: 'company_id,integration_type'
+      });
+      
+      if (error) throw error;
+      
+      alert('Asaas conectado com sucesso!');
+      document.getElementById('asaas-modal').remove();
+      loadIntegrationsSection();
+      
+    } catch (error) {
+      console.error('Erro ao salvar:', error);
+      alert('Erro ao conectar: ' + error.message);
+    }
+  });
+}
+

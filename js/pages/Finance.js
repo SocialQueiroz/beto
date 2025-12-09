@@ -1,8 +1,9 @@
 import { supabase } from '../lib/supabase.js';
-import { CONFIG } from '../lib/config.js';
+import { AuthService } from '../services/AuthService.js';
 
 let allCharges = [];
 let allLeads = [];
+let asaasConfig = null; // API key e configuração da empresa
 
 export async function renderFinance() {
   const container = document.getElementById('page-container');
@@ -10,8 +11,8 @@ export async function renderFinance() {
   container.innerHTML = `
     <div class="animate-fade-in finance-page">
       <div class="finance-header">
-        <h2 class="finance-title">📊 Análise Financeira</h2>
-        <button class="btn-primary" id="new-charge-btn">
+        <h2 class="finance-title">📊 Painel Financeiro</h2>
+        <button class="btn-primary" id="new-charge-btn" style="display: none;">
           <i data-lucide="plus-circle"></i>
           Nova Cobrança
         </button>
@@ -20,22 +21,111 @@ export async function renderFinance() {
       <div id="finance-container">
         <div class="loader-container">
           <div class="spinner"></div>
-          <p>Carregando dados financeiros...</p>
+          <p>Verificando integração Asaas...</p>
         </div>
       </div>
     </div>
   `;
 
-  await loadFinanceData();
+  lucide.createIcons();
+  await checkAsaasIntegration();
+}
+
+// Verificar se a empresa tem Asaas vinculado
+async function checkAsaasIntegration() {
+  const user = AuthService.getCurrentUser();
+  const companyId = user?.company?.id;
+  
+  if (!companyId) {
+    showSetupRequired('Faça login para acessar o painel financeiro.');
+    return;
+  }
+  
+  try {
+    // Buscar integração do Asaas na tabela company_integrations
+    const { data: integration, error } = await supabase
+      .from('company_integrations')
+      .select('*')
+      .eq('company_id', companyId)
+      .eq('integration_type', 'asaas')
+      .single();
+    
+    if (error || !integration || !integration.is_active) {
+      showSetupRequired();
+      return;
+    }
+    
+    // Verificar se tem API key configurada
+    const apiKey = integration.settings?.api_key;
+    if (!apiKey) {
+      showSetupRequired('A integração com Asaas está ativa mas falta configurar a API Key.');
+      return;
+    }
+    
+    // Salvar config para uso nas funções
+    asaasConfig = {
+      apiKey: apiKey,
+      sandbox: integration.settings?.sandbox || false,
+      baseUrl: integration.settings?.sandbox 
+        ? 'https://sandbox.asaas.com/api/v3'
+        : 'https://www.asaas.com/api/v3'
+    };
+    
+    // Mostrar botão de nova cobrança
+    document.getElementById('new-charge-btn').style.display = 'flex';
+    
+    // Carregar dados financeiros
+    await loadFinanceData();
+    
+  } catch (error) {
+    console.error('Erro ao verificar integração:', error);
+    showSetupRequired('Erro ao verificar integração: ' + error.message);
+  }
+}
+
+// Mostrar tela de setup quando Asaas não está vinculado
+function showSetupRequired(customMessage = null) {
+  const container = document.getElementById('finance-container');
+  
+  container.innerHTML = `
+    <div class="asaas-setup-card">
+      <div class="setup-icon">
+        <i data-lucide="credit-card" style="width: 48px; height: 48px; color: #00C853;"></i>
+      </div>
+      <h3>Conecte sua conta Asaas</h3>
+      <p>${customMessage || 'Para usar o painel financeiro, você precisa vincular sua conta Asaas.'}</p>
+      <p class="setup-hint">O Asaas é a plataforma que processa suas cobranças via PIX, Boleto e Cartão.</p>
+      
+      <button class="btn-primary" onclick="window.location.hash = '#/settings'" style="margin-top: 1.5rem; background: #00C853;">
+        <i data-lucide="link"></i>
+        Ir para Configurações → Integrações
+      </button>
+      
+      <div class="setup-steps">
+        <h4>Como vincular:</h4>
+        <ol>
+          <li>Acesse <strong>Configurações</strong> → <strong>Integrações</strong></li>
+          <li>Clique em <strong>Conectar</strong> no Asaas</li>
+          <li>Cole sua <strong>API Key</strong> do Asaas</li>
+          <li>Pronto! Volte aqui para gerenciar suas cobranças</li>
+        </ol>
+      </div>
+    </div>
+  `;
+  
   lucide.createIcons();
 }
 
 async function loadFinanceData() {
+  const user = AuthService.getCurrentUser();
+  const companyId = user?.company?.id;
+  
   try {
-    // Load charges from Supabase
+    // Load charges from Supabase (filtrado por company_id)
     const { data: charges, error: chargesError } = await supabase
       .from('charges')
       .select('*, leads_pipeline(title, mtc_id)')
+      .eq('company_id', companyId)
       .order('due_date', { ascending: false });
 
     // If table doesn't exist, show setup message
@@ -55,10 +145,11 @@ async function loadFinanceData() {
 
     if (chargesError) throw chargesError;
 
-    // Load leads for creating new charges
+    // Load leads for creating new charges (filtrado por company_id)
     const { data: leads, error: leadsError } = await supabase
       .from('leads_pipeline')
-      .select('id, title, mtc_id, phone');
+      .select('id, title, mtc_id, phone')
+      .eq('company_id', companyId);
 
     if (leadsError) throw leadsError;
 
@@ -79,6 +170,7 @@ async function loadFinanceData() {
     lucide.createIcons();
   }
 }
+
 
 function renderDashboard() {
   const container = document.getElementById('finance-container');
@@ -408,11 +500,16 @@ async function handleCreateCharge(e) {
 }
 
 async function createAsaasCharge({ customer, value, dueDate, billingType, description }) {
-  const response = await fetch(`${CONFIG.asaas.baseUrl}/payments`, {
+  // Verificar se asaasConfig foi carregado
+  if (!asaasConfig) {
+    throw new Error('Integração com Asaas não configurada. Vincule sua conta nas Configurações.');
+  }
+  
+  const response = await fetch(`${asaasConfig.baseUrl}/payments`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'access_token': CONFIG.asaas.apiKey
+      'access_token': asaasConfig.apiKey
     },
     body: JSON.stringify({
       customer: customer.id, // This would need to be an Asaas customer ID - we'll create one if needed
@@ -431,6 +528,7 @@ async function createAsaasCharge({ customer, value, dueDate, billingType, descri
 
   return await response.json();
 }
+
 
 window.closeModal = function(id) {
   document.getElementById(id)?.remove();

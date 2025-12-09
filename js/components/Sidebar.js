@@ -30,9 +30,9 @@ export async function renderSidebar() {
     { path: '/analytics', icon: 'bar-chart-3', label: 'Análise' },
     { path: '/beto', icon: 'bot', label: 'Beto AI' },
     { path: '/campaigns', icon: 'rocket', label: 'Campanhas' },
-    { path: '/integrations', icon: 'plug', label: 'Integrações' },
     { path: '/settings', icon: 'settings', label: 'Configurações' }
   ];
+
 
 
 

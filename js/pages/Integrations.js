@@ -17,9 +17,9 @@ const INTEGRATIONS = [
   },
   {
     id: 'email',
-    name: 'Email',
+    name: 'Gmail',
     icon: 'mail',
-    description: 'Integração com Gmail ou Outlook para emails automáticos',
+    description: 'Conecte seu Gmail para emails automáticos',
     color: '#EA4335',
     plan: 'growth'
   },
@@ -29,17 +29,10 @@ const INTEGRATIONS = [
     icon: 'calendar',
     description: 'Sincronize reuniões e agendamentos',
     color: '#4285F4',
-    plan: 'pro'
-  },
-  {
-    id: 'crm',
-    name: 'CRM Externo',
-    icon: 'database',
-    description: 'Conecte com Salesforce, Hubspot, Pipedrive...',
-    color: '#FF7A59',
-    plan: 'enterprise'
+    plan: 'growth'
   }
 ];
+
 
 export async function renderIntegrations() {
   const container = document.getElementById('page-container');
@@ -123,10 +116,13 @@ window.Integrations = {
       showWhatsAppModal();
     } else if (type === 'email') {
       showEmailModal();
+    } else if (type === 'calendar') {
+      showGoogleCalendarModal();
     } else {
       alert(`Integração ${type} em desenvolvimento!`);
     }
   },
+
 
   
   async disconnect(type) {
@@ -404,15 +400,37 @@ function showEmailModal() {
   modal.innerHTML = `
     <div class="modal-container" style="max-width: 550px;">
       <div class="modal-header">
-        <h2 style="color: var(--text-primary); margin: 0;">📧 Configurar Email</h2>
+        <h2 style="color: var(--text-primary); margin: 0;">📧 Conectar Email</h2>
         <button class="modal-close-btn" onclick="document.getElementById('email-modal').remove()">
           <i data-lucide="x" style="width: 24px; height: 24px;"></i>
         </button>
       </div>
       <div class="modal-content">
-        <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
-          Configure seu servidor de email (SMTP) para enviar mensagens automáticas.
+        <p style="color: var(--text-secondary); margin-bottom: 1.5rem; text-align: center;">
+          Conecte seu email para enviar mensagens automáticas aos seus leads.
         </p>
+        
+        <!-- Google OAuth Button -->
+        <button type="button" id="google-connect-btn" class="btn-google-connect">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+            <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+            <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+            <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+          </svg>
+          <span>Continuar com Google</span>
+        </button>
+        
+        <p style="font-size: 0.8rem; color: var(--text-muted); text-align: center; margin-top: 0.75rem;">
+          Isso conectará seu Gmail e Google Calendar automaticamente
+        </p>
+        
+        <!-- Divider -->
+        <div style="display: flex; align-items: center; margin: 1.5rem 0;">
+          <div style="flex: 1; height: 1px; background: rgba(139,92,246,0.2);"></div>
+          <span style="padding: 0 1rem; color: var(--text-muted); font-size: 0.85rem;">ou configure manualmente</span>
+          <div style="flex: 1; height: 1px; background: rgba(139,92,246,0.2);"></div>
+        </div>
         
         <form id="email-config-form">
           <div class="form-group" style="margin-bottom: 1rem;">
@@ -452,9 +470,9 @@ function showEmailModal() {
             </div>
           </div>
           
-          <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+          <button type="submit" class="btn btn-secondary" style="width: 100%; margin-top: 1rem;">
             <i data-lucide="check" style="width: 16px; height: 16px;"></i>
-            Salvar Configuração
+            Salvar Configuração Manual
           </button>
         </form>
       </div>
@@ -464,12 +482,17 @@ function showEmailModal() {
   document.body.appendChild(modal);
   if (window.lucide) window.lucide.createIcons();
   
+  // Google OAuth Button
+  document.getElementById('google-connect-btn').addEventListener('click', () => {
+    connectWithGoogle('email');
+  });
+  
   // Toggle custom SMTP fields
   document.getElementById('email-provider').addEventListener('change', (e) => {
     document.getElementById('custom-smtp').style.display = e.target.value === 'custom' ? 'block' : 'none';
   });
   
-  // Form submit
+  // Form submit (manual)
   document.getElementById('email-config-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     
@@ -522,3 +545,109 @@ function showEmailModal() {
     }
   });
 }
+
+// =====================================================
+// GOOGLE OAUTH - CONECTAR GMAIL + CALENDAR
+// =====================================================
+
+async function connectWithGoogle(source = 'email') {
+  const { CONFIG } = await import('../lib/config.js');
+  const user = AuthService.getCurrentUser();
+  
+  const { clientId, scopes } = CONFIG.google;
+  
+  // Usar URL atual como redirect
+  const redirectUri = `${window.location.origin}/auth/google/callback`;
+  
+  // Armazenar info no localStorage para recuperar após o callback
+  localStorage.setItem('google_oauth_state', JSON.stringify({
+    company_id: user.company.id,
+    source: source,
+    timestamp: Date.now()
+  }));
+  
+  const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?` +
+    `client_id=${encodeURIComponent(clientId)}` +
+    `&redirect_uri=${encodeURIComponent(redirectUri)}` +
+    `&response_type=code` +
+    `&scope=${encodeURIComponent(scopes.join(' '))}` +
+    `&access_type=offline` +
+    `&prompt=consent`;
+  
+  // Abrir em popup
+  const popup = window.open(authUrl, 'google-oauth', 'width=500,height=600,menubar=no,toolbar=no');
+  
+  if (!popup) {
+    // Se popup bloqueado, redireciona
+    window.location.href = authUrl;
+    return;
+  }
+  
+  // Fechar modal atual
+  document.getElementById('email-modal')?.remove();
+  document.getElementById('google-calendar-modal')?.remove();
+  
+  // Mostrar mensagem
+  alert('Complete a autorização na janela que abriu.\n\nApós autorizar, volte aqui e a integração estará ativa!');
+}
+
+
+
+// =====================================================
+// GOOGLE CALENDAR INTEGRATION
+// =====================================================
+
+async function showGoogleCalendarModal() {
+  const user = AuthService.getCurrentUser();
+  
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay';
+  modal.id = 'google-calendar-modal';
+  modal.innerHTML = `
+    <div class="modal-container" style="max-width: 450px;">
+      <div class="modal-header">
+        <h2 style="color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+          <i data-lucide="calendar" style="color: #4285F4;"></i>
+          Google Calendar
+        </h2>
+        <button class="modal-close-btn" onclick="document.getElementById('google-calendar-modal').remove()">
+          <i data-lucide="x" style="width: 24px; height: 24px;"></i>
+        </button>
+      </div>
+      <div class="modal-content" style="text-align: center;">
+        <div style="width: 80px; height: 80px; background: rgba(66, 133, 244, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem;">
+          <i data-lucide="calendar" style="width: 40px; height: 40px; color: #4285F4;"></i>
+        </div>
+        
+        <h3 style="margin-bottom: 0.5rem; color: var(--text-primary);">Sincronize seu Calendário</h3>
+        <p style="margin-bottom: 2rem; color: var(--text-secondary);">
+          Conecte sua conta Google para sincronizar reuniões e agendamentos automaticamente.
+        </p>
+        
+        <!-- Google OAuth Button -->
+        <button type="button" id="calendar-connect-btn" class="btn-google-connect">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+            <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+            <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+            <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+          </svg>
+          <span>Continuar com Google</span>
+        </button>
+        
+        <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 1rem;">
+          Isso dará acesso ao seu Google Calendar para criar e visualizar eventos.
+        </p>
+      </div>
+    </div>
+  `;
+  
+  document.body.appendChild(modal);
+  lucide.createIcons();
+  
+  // Google OAuth Button
+  document.getElementById('calendar-connect-btn').addEventListener('click', () => {
+    connectWithGoogle('calendar');
+  });
+}
+

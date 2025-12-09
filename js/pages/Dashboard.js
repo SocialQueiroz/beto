@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase.js';
+import { AuthService } from '../services/AuthService.js';
 import { renderKanbanBoard, initDragAndDrop } from '../components/KanbanBoard.js';
 import { renderModal, initModalEvents } from '../components/LeadModal.js';
 
@@ -31,10 +32,14 @@ export async function renderDashboard() {
 }
 
 async function loadLeads() {
+  const user = AuthService.getCurrentUser();
+  const companyId = user?.company?.id;
+  
   try {
     const { data, error } = await supabase
       .from('leads_pipeline')
       .select('*')
+      .eq('company_id', companyId)
       .order('data_cadastro', { ascending: false });
     
     if (error) throw error;
@@ -50,6 +55,7 @@ async function loadLeads() {
     `;
   }
 }
+
 
 function renderKanban() {
   const container = document.getElementById('kanban-container');

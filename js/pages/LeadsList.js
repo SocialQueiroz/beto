@@ -100,16 +100,29 @@ export async function renderLeadsList() {
 }
 
 async function loadLeads() {
+  const user = AuthService.getCurrentUser();
+  const companyId = user?.company?.id;
+  
+  if (!companyId) {
+    console.warn('Nenhuma empresa associada ao usuário');
+    allLeads = [];
+    filteredLeads = [];
+    renderTable();
+    return;
+  }
+  
   try {
-    // Carregar leads e membros da equipe em paralelo
+    // Carregar leads e membros da equipe em paralelo (filtrados por empresa)
     const [leadsResult, membersResult] = await Promise.all([
       supabase
         .from('leads_pipeline')
         .select('*')
+        .eq('company_id', companyId)
         .order('data_cadastro', { ascending: false }),
       supabase
         .from('team_members')
         .select('id, full_name, email')
+        .eq('company_id', companyId)
     ]);
     
     if (leadsResult.error) throw leadsResult.error;
@@ -118,6 +131,8 @@ async function loadLeads() {
     allLeads = leadsResult.data || [];
     teamMembers = membersResult.data || [];
     filteredLeads = [...allLeads];
+    
+    console.log(`📊 ${allLeads.length} leads carregados para empresa ${companyId}`);
     renderTable();
   } catch (error) {
     console.error('Error fetching data:', error);
@@ -128,6 +143,7 @@ async function loadLeads() {
     `;
   }
 }
+
 
 function renderTable() {
   const container = document.getElementById('leads-container');

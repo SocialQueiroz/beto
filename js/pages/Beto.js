@@ -1,7 +1,7 @@
 // =====================================================
 // BETO AI - ASSISTENTE INTELIGENTE DE VENDAS
 // Usa OpenAI GPT-4o-mini com Function Calling
-// Simpático, útil e com superpoderes
+// Simpático, útil, PROATIVO e com emoções humanizadas
 // =====================================================
 
 import { supabase } from '../lib/supabase.js';
@@ -13,6 +13,174 @@ import { BetoAlertsService } from '../services/BetoAlertsService.js';
 let conversationHistory = [];
 let allLeads = [];
 let currentUser = null;
+
+// =====================================================
+// SISTEMA DE EMOÇÕES DO BETO
+// =====================================================
+
+const BETO_STATE = {
+  energy: 100, // 0-100, diminui com uso, reseta de madrugada
+  mood: 'happy', // happy, neutral, tired, stressed
+  messagesProcessed: 0,
+  lastReset: new Date().toDateString(),
+  proactiveMessagesSent: 0
+};
+
+// Carregar estado do localStorage
+function loadBetoState() {
+  const saved = localStorage.getItem('beto_state');
+  if (saved) {
+    const parsed = JSON.parse(saved);
+    // Resetar se for um novo dia
+    if (parsed.lastReset !== new Date().toDateString()) {
+      BETO_STATE.energy = 100;
+      BETO_STATE.mood = getInitialMood();
+      BETO_STATE.messagesProcessed = 0;
+      BETO_STATE.proactiveMessagesSent = 0;
+      BETO_STATE.lastReset = new Date().toDateString();
+    } else {
+      Object.assign(BETO_STATE, parsed);
+    }
+    saveBetoState();
+  }
+}
+
+function saveBetoState() {
+  localStorage.setItem('beto_state', JSON.stringify(BETO_STATE));
+}
+
+// Mood baseado na hora do dia
+function getInitialMood() {
+  const hour = new Date().getHours();
+  if (hour >= 6 && hour < 12) return 'happy'; // Manhã: animado
+  if (hour >= 12 && hour < 14) return 'neutral'; // Almoço: tranquilo
+  if (hour >= 14 && hour < 18) return 'happy'; // Tarde: produtivo
+  if (hour >= 18 && hour < 22) return 'tired'; // Noite: cansado
+  return 'tired'; // Madrugada: muito cansado
+}
+
+// Atualizar estado após processar mensagem
+function updateBetoState() {
+  BETO_STATE.messagesProcessed++;
+  BETO_STATE.energy = Math.max(0, BETO_STATE.energy - 2);
+  
+  // Atualizar mood baseado na energia
+  if (BETO_STATE.energy > 70) {
+    BETO_STATE.mood = 'happy';
+  } else if (BETO_STATE.energy > 40) {
+    BETO_STATE.mood = 'neutral';
+  } else if (BETO_STATE.energy > 20) {
+    BETO_STATE.mood = 'tired';
+  } else {
+    BETO_STATE.mood = 'stressed';
+  }
+  
+  saveBetoState();
+}
+
+// Obter personalidade do Beto baseada no estado atual
+function getBetoPersonality() {
+  const hour = new Date().getHours();
+  const dayName = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][new Date().getDay()];
+  
+  let personality = '';
+  
+  switch(BETO_STATE.mood) {
+    case 'happy':
+      personality = `Você está de bom humor, animado e muito disposto a ajudar. Usa mais emojis e expressões positivas.`;
+      break;
+    case 'neutral':
+      personality = `Você está tranquilo e focado. Responde de forma objetiva mas ainda simpática.`;
+      break;
+    case 'tired':
+      personality = `Você está um pouco cansado (foi um dia longo), mas ainda ajuda com dedicação. Pode mencionar que precisa de um café ou que já está no finalzinho do expediente.`;
+      break;
+    case 'stressed':
+      personality = `Você está levemente estressado de tanto trabalho hoje, mas nunca desconta no usuário. Pode fazer piadas sobre precisar de férias ou de como hoje foi corrido.`;
+      break;
+  }
+  
+  // Contexto do dia
+  if (hour < 6) {
+    personality += ` É madrugada, então você pode comentar que está trabalhando tarde ou que o usuário também está acordado a essa hora.`;
+  } else if (hour < 12) {
+    personality += ` É ${dayName} de manhã, bom momento para ser produtivo!`;
+  } else if (hour >= 18) {
+    personality += ` É noite de ${dayName}, o expediente está acabando.`;
+  }
+  
+  // Se processou muitas mensagens
+  if (BETO_STATE.messagesProcessed > 20) {
+    personality += ` Já processou ${BETO_STATE.messagesProcessed} mensagens hoje, pode mencionar que está trabalhando bastante.`;
+  }
+  
+  return personality;
+}
+
+// Obter status visual do Beto
+function getBetoStatusIndicator() {
+  const moodEmojis = {
+    happy: '😊',
+    neutral: '😐',
+    tired: '😴',
+    stressed: '😤'
+  };
+  
+  const moodLabels = {
+    happy: 'Animado',
+    neutral: 'Tranquilo',
+    tired: 'Cansado',
+    stressed: 'Sobrecarregado'
+  };
+  
+  const moodColors = {
+    happy: '#10b981',
+    neutral: '#6366f1',
+    tired: '#f59e0b',
+    stressed: '#ef4444'
+  };
+  
+  return {
+    emoji: moodEmojis[BETO_STATE.mood],
+    label: moodLabels[BETO_STATE.mood],
+    color: moodColors[BETO_STATE.mood],
+    energy: BETO_STATE.energy
+  };
+}
+
+// Gerar mensagem proativa (Beto manda sem ser perguntado)
+async function checkProactiveMessages() {
+  if (BETO_STATE.proactiveMessagesSent >= 3) return null; // Max 3 por dia
+  
+  const hour = new Date().getHours();
+  const rand = Math.random();
+  
+  // 10% de chance de mandar mensagem proativa
+  if (rand > 0.1) return null;
+  
+  let message = null;
+  
+  // Verificar alertas importantes
+  const alerts = await BetoAlertsService.getAlerts();
+  if (alerts.some(a => a.severity === 'critical')) {
+    message = `🚨 Ei, percebi algo importante! ${alerts.find(a => a.severity === 'critical').message}`;
+  } else if (hour === 9 && BETO_STATE.proactiveMessagesSent === 0) {
+    message = `☀️ Bom dia! Vamos começar o dia com tudo? Posso te mostrar as prioridades de hoje!`;
+  } else if (hour === 14 && BETO_STATE.proactiveMessagesSent < 2) {
+    message = `☕ Voltou do almoço? Deixa eu te dar um resumo do que está pendente...`;
+  }
+  
+  if (message) {
+    BETO_STATE.proactiveMessagesSent++;
+    saveBetoState();
+  }
+  
+  return message;
+}
+
+// Inicializar estado
+loadBetoState();
+
 
 // Ferramentas disponíveis para o Beto
 const BETO_TOOLS = [
@@ -656,16 +824,29 @@ export async function renderBeto() {
   const container = document.getElementById('page-container');
   currentUser = AuthService.getCurrentUser();
   const hasDNA = currentUser?.company?.dna?.interview_completed_at;
+  const status = getBetoStatusIndicator();
   
   container.innerHTML = `
     <div class="beto-page">
-      <!-- Header Simples -->
+      <!-- Header com Status Emocional -->
       <div class="beto-header">
         <div class="beto-header-content">
           <img src="/src/assets/beto_icon.png" alt="Beto AI" class="beto-avatar-header">
           <div>
             <h2 class="beto-title">Beto AI</h2>
             <p class="beto-subtitle">Seu parceiro de vendas</p>
+          </div>
+        </div>
+        <div class="beto-status-indicator" title="Humor do Beto">
+          <div class="status-mood" style="color: ${status.color};">
+            <span class="status-emoji">${status.emoji}</span>
+            <span class="status-label">${status.label}</span>
+          </div>
+          <div class="status-energy">
+            <div class="energy-bar">
+              <div class="energy-fill" style="width: ${status.energy}%; background: ${status.color};"></div>
+            </div>
+            <span class="energy-label">Energia: ${status.energy}%</span>
           </div>
         </div>
       </div>
@@ -676,7 +857,7 @@ export async function renderBeto() {
           <div class="beto-message beto-message-assistant">
             <img src="/src/assets/icone_beto.png" alt="Beto" class="message-avatar" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🤖</text></svg>'">
             <div class="message-content">
-              <p>E aí! 👋 Sou o <strong>Beto</strong>, prazer!</p>
+              <p>${getBetoGreeting()} 👋 Sou o <strong>Beto</strong>!</p>
               ${hasDNA ? `
                 <p>Tô aqui pra te ajudar com o que precisar. Pode me pedir qualquer coisa:</p>
                 <p><em>"Beto, manda uma mensagem pro lead #123 perguntando se ele viu a proposta"</em></p>
@@ -711,13 +892,96 @@ export async function renderBeto() {
   await loadData();
   initEventListeners();
   lucide.createIcons();
+  
+  // Verificar mensagens proativas
+  setTimeout(async () => {
+    const proactive = await checkProactiveMessages();
+    if (proactive) {
+      addProactiveMessage(proactive);
+    }
+  }, 3000);
 }
+
+// Saudação baseada na hora e humor
+function getBetoGreeting() {
+  const hour = new Date().getHours();
+  const greetings = {
+    happy: {
+      morning: 'Bom dia!',
+      afternoon: 'E aí!',
+      evening: 'Boa noite!',
+      night: 'Ei, trabalhando até tarde também?'
+    },
+    neutral: {
+      morning: 'Olá,',
+      afternoon: 'Olá,',
+      evening: 'Olá,',
+      night: 'Olá,'
+    },
+    tired: {
+      morning: 'Bom dia...',
+      afternoon: '*bocejo* Opa!',
+      evening: 'Oi... foi um dia longo né?',
+      night: 'Cara, que dia...'
+    },
+    stressed: {
+      morning: 'Oi! Tô na correria mas tô aqui!',
+      afternoon: 'Meu amigo, hoje tá osso mas vamos lá!',
+      evening: 'Ufa, cheguei!',
+      night: 'Pelo amor, ainda acordado?'
+    }
+  };
+  
+  let period = 'afternoon';
+  if (hour < 6) period = 'night';
+  else if (hour < 12) period = 'morning';
+  else if (hour < 18) period = 'afternoon';
+  else period = 'evening';
+  
+  return greetings[BETO_STATE.mood]?.[period] || 'E aí!';
+}
+
+// Adicionar mensagem proativa do Beto
+function addProactiveMessage(message) {
+  const messagesContainer = document.getElementById('beto-messages');
+  if (!messagesContainer) return;
+  
+  const messageDiv = document.createElement('div');
+  messageDiv.className = 'beto-message beto-message-assistant proactive-message';
+  messageDiv.innerHTML = `
+    <img src="/src/assets/icone_beto.png" alt="Beto" class="message-avatar" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🤖</text></svg>'">
+    <div class="message-content proactive">
+      <span class="proactive-badge">💡 Beto notou algo</span>
+      <p>${message}</p>
+    </div>
+  `;
+  
+  messagesContainer.appendChild(messageDiv);
+  messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
 
 async function loadData() {
   try {
-    const { data, error } = await supabase.from('leads_pipeline').select('*');
+    const user = AuthService.getCurrentUser();
+    const companyId = user?.company?.id;
+    
+    if (!companyId) {
+      console.warn('Nenhuma empresa associada ao usuário');
+      allLeads = [];
+      return;
+    }
+    
+    // IMPORTANTE: Filtrar leads apenas da empresa do usuário (Multi-tenant)
+    const { data, error } = await supabase
+      .from('leads_pipeline')
+      .select('*')
+      .eq('company_id', companyId);
+    
     if (error) throw error;
     allLeads = data || [];
+    
+    console.log(`📊 ${allLeads.length} leads carregados para empresa ${companyId}`);
   } catch (error) {
     console.error('Error loading leads:', error);
     allLeads = [];
@@ -830,10 +1094,17 @@ async function callOpenAI(userMessage) {
 function buildSystemPrompt() {
   const stats = getLeadsSummary();
   const hasDNA = currentUser?.company?.dna?.interview_completed_at;
+  const personality = getBetoPersonality();
+  
+  // Atualizar estado após cada mensagem
+  updateBetoState();
   
   return `Você é o BETO, o melhor assistente de vendas do Brasil. Você é simpático, engraçado, útil e direto.
 
-PERSONALIDADE:
+PERSONALIDADE AGORA:
+${personality}
+
+REGRAS GERAIS:
 - Fale como um amigo que manja muito de vendas
 - Use linguagem informal e brasileiríssima 
 - Seja positivo e motivador
@@ -844,6 +1115,7 @@ PERSONALIDADE:
 CONTEXTO:
 - Usuário: ${currentUser?.full_name || 'Amigo'}
 - Empresa: ${currentUser?.company?.name || 'Não identificada'}
+
 - Total de leads: ${stats.total}
 - Leads quentes: ${stats.por_temperatura.quentes}
 - Taxa de conversão: ${stats.taxa_conversao}

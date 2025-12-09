@@ -3,10 +3,22 @@
 -- Campanhas, Pipeline Customizável, Settings, Multi-Tenant
 -- =====================================================
 
+-- MULTI-TENANT: Adicionar company_id nas tabelas principais
+ALTER TABLE leads_pipeline ADD COLUMN IF NOT EXISTS company_id UUID REFERENCES companies(id) ON DELETE CASCADE;
+ALTER TABLE team_members ADD COLUMN IF NOT EXISTS company_id UUID REFERENCES companies(id) ON DELETE CASCADE;
+ALTER TABLE contracts ADD COLUMN IF NOT EXISTS company_id UUID REFERENCES companies(id) ON DELETE CASCADE;
+ALTER TABLE contract_templates ADD COLUMN IF NOT EXISTS company_id UUID REFERENCES companies(id) ON DELETE CASCADE;
+
+-- Criar índices para performance
+CREATE INDEX IF NOT EXISTS idx_leads_pipeline_company ON leads_pipeline(company_id);
+CREATE INDEX IF NOT EXISTS idx_team_members_company ON team_members(company_id);
+CREATE INDEX IF NOT EXISTS idx_contracts_company ON contracts(company_id);
+
 -- Adicionar colunas na tabela pipelines
 ALTER TABLE pipelines ADD COLUMN IF NOT EXISTS color VARCHAR(20) DEFAULT '#8b5cf6';
 ALTER TABLE pipelines ADD COLUMN IF NOT EXISTS created_by UUID;
 ALTER TABLE pipelines ADD COLUMN IF NOT EXISTS company_id UUID;
+CREATE INDEX IF NOT EXISTS idx_pipelines_company ON pipelines(company_id);
 
 -- Adicionar coluna settings na tabela companies
 ALTER TABLE companies ADD COLUMN IF NOT EXISTS settings JSONB DEFAULT '{}';

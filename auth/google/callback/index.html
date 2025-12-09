@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Autenticando com Google...</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body { 
+      font-family: 'Inter', sans-serif; 
+      display: flex; 
+      align-items: center; 
+      justify-content: center; 
+      min-height: 100vh; 
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+      color: white;
+      text-align: center;
+      padding: 20px;
+    }
+    
+    .container {
+      max-width: 400px;
+      padding: 48px;
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(20px);
+      border-radius: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    .loader { 
+      width: 48px; 
+      height: 48px; 
+      border: 4px solid rgba(139, 92, 246, 0.2); 
+      border-top-color: #8b5cf6; 
+      border-radius: 50%; 
+      animation: spin 1s linear infinite; 
+      margin: 0 auto 24px;
+    }
+    
+    @keyframes spin { 
+      to { transform: rotate(360deg); } 
+    }
+    
+    .logo {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 20px;
+    }
+    
+    h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    
+    #status {
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 0.95rem;
+    }
+    
+    .success {
+      color: #10b981 !important;
+    }
+    
+    .error {
+      color: #ef4444 !important;
+    }
+    
+    .icon-success {
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <img src="/src/assets/beto_icon.png" alt="Beto" class="logo" onerror="this.style.display='none'">
+    <div class="loader" id="loader"></div>
+    <h2 id="title">Conectando com Google...</h2>
+    <p id="status">Processando autorização...</p>
+  </div>
+  
+  <script>
+    async function handleCallback() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const code = urlParams.get('code');
+      const error = urlParams.get('error');
+      const errorDescription = urlParams.get('error_description');
+      
+      const loader = document.getElementById('loader');
+      const title = document.getElementById('title');
+      const status = document.getElementById('status');
+      
+      if (error) {
+        loader.style.display = 'none';
+        title.textContent = '❌ Erro na Autorização';
+        status.className = 'error';
+        status.textContent = errorDescription || error;
+        
+        setTimeout(() => {
+          if (window.opener) {
+            window.close();
+          } else {
+            window.location.href = '/#/settings';
+          }
+        }, 3000);
+        return;
+      }
+      
+      if (!code) {
+        loader.style.display = 'none';
+        title.textContent = '⚠️ Nenhum código recebido';
+        status.className = 'error';
+        status.textContent = 'Tente novamente a partir das configurações.';
+        
+        setTimeout(() => {
+          if (window.opener) {
+            window.close();
+          } else {
+            window.location.href = '/#/settings';
+          }
+        }, 3000);
+        return;
+      }
+      
+      // Código recebido com sucesso!
+      status.textContent = 'Código de autorização recebido!';
+      
+      // Recuperar estado salvo
+      const stateRaw = localStorage.getItem('google_oauth_state');
+      const state = stateRaw ? JSON.parse(stateRaw) : {};
+      
+      console.log('Google OAuth Code:', code);
+      console.log('State:', state);
+      
+      // TODO: Enviar código para backend trocar por tokens
+      // Em produção, isso seria:
+      // const response = await fetch('/api/auth/google/callback', {
+      //   method: 'POST',
+      //   headers: { 'Content-Type': 'application/json' },
+      //   body: JSON.stringify({ code, state })
+      // });
+      
+      // Por enquanto, simular sucesso
+      setTimeout(() => {
+        loader.style.display = 'none';
+        title.innerHTML = '✅ Conectado!';
+        status.className = 'success';
+        status.textContent = 'Integração com Google ativada com sucesso!';
+        
+        // Limpar estado
+        localStorage.removeItem('google_oauth_state');
+        
+        // Salvar indicador de que o Google está conectado (temporário)
+        localStorage.setItem('google_connected_' + (state.source || 'unknown'), 'true');
+        
+        // Fechar popup ou redirecionar
+        setTimeout(() => {
+          if (window.opener) {
+            window.opener.location.reload();
+            window.close();
+          } else {
+            window.location.href = '/#/settings';
+          }
+        }, 2000);
+      }, 1500);
+    }
+    
+    // Executar ao carregar
+    handleCallback();
+  </script>
+</body>
+</html>

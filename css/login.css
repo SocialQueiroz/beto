@@ -45,7 +45,8 @@
   flex-direction: row; /* Força lado a lado */
   width: 1000px;
   max-width: 95%;
-  height: 600px; /* Altura fixa para garantir alinhamento */
+  min-height: 650px; /* Altura mínima maior */
+  max-height: 90vh;
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(20px);
   border-radius: 24px;
@@ -53,14 +54,16 @@
   overflow: hidden;
 }
 
+
 /* Left Side */
 .login-left {
   flex: 1;
-  padding: 48px;
+  padding: 40px 48px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   background: white;
+  overflow-y: auto;
 }
 
 /* Right Side */
@@ -191,9 +194,59 @@
 
 .btn-login:hover { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(139, 92, 246, 0.2); }
 
+/* Divider */
+.login-divider {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  margin: 16px 0;
+}
+
+.login-divider::before,
+.login-divider::after {
+  content: '';
+  flex: 1;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.login-divider span {
+  padding: 0 16px;
+  font-size: 0.85rem;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+/* Google Button */
+.btn-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  height: 48px;
+  background: white;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-google:hover {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.btn-google svg {
+  flex-shrink: 0;
+}
+
 /* Footer */
-.login-footer { margin-top: auto; text-align: center; }
-.login-footer p { font-size: 0.75rem; color: #94a3b8; }
+.login-footer { margin-top: 24px; text-align: center; padding-top: 16px; border-top: 1px solid #f1f5f9; }
+.login-footer p { font-size: 0.75rem; color: #94a3b8; margin: 0; }
 
 /* Showcase Right */
 .glass-showcase {
@@ -226,8 +279,91 @@
 
 /* Modal Styles (Mantidos simplificados) */
 .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 1000; }
-.modal-card { background: white; padding: 32px; border-radius: 20px; width: 90%; max-width: 400px; }
+.modal-card { background: white; padding: 32px; border-radius: 20px; width: 90%; max-width: 400px; position: relative; }
 .modal-header-center { text-align: center; margin-bottom: 24px; }
+.modal-header-center h3 { font-size: 1.5rem; margin-bottom: 0.5rem; color: #0f172a; }
+.modal-header-center p { color: #64748b; font-size: 0.95rem; }
 .icon-circle { width: 56px; height: 56px; background: #f0fdf4; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; color: #16a34a; }
 .btn-primary-lg { width: 100%; padding: 14px; background: #16a34a; color: white; border: none; border-radius: 12px; font-weight: 600; cursor: pointer; margin-top: 20px; }
 .error-message { display: flex; align-items: center; gap: 8px; padding: 12px; background: #fef2f2; border: 1px solid #fee2e2; border-radius: 8px; color: #ef4444; font-size: 0.85rem; margin-top: 10px; }
+.success-message { display: flex; align-items: center; gap: 8px; padding: 12px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; color: #16a34a; font-size: 0.85rem; margin-top: 10px; }
+
+/* Back to landing button */
+.back-to-landing {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #64748b;
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 500;
+  margin-bottom: 20px;
+  padding: 8px 0;
+  transition: color 0.2s ease;
+}
+
+.back-to-landing:hover {
+  color: #8b5cf6;
+}
+
+.back-to-landing i {
+  width: 18px;
+  height: 18px;
+}
+
+/* Register link */
+.login-register-link {
+  text-align: center;
+  margin-top: 16px;
+  padding-top: 8px;
+}
+
+.login-register-link p {
+  font-size: 0.9rem;
+  color: #64748b;
+}
+
+.login-register-link a {
+  color: #8b5cf6;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.login-register-link a:hover {
+  text-decoration: underline;
+}
+
+/* Modal close X */
+.modal-close-x {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+}
+
+.modal-close-x:hover {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+/* Scale in animation */
+.animate-scale-in {
+  animation: scaleIn 0.3s ease forwards;
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

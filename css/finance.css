@@ -456,3 +456,103 @@
 .setup-message button {
   margin-top: 1.5rem;
 }
+
+/* Google Connect Button */
+.btn-google-connect {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  padding: 1rem 1.5rem;
+  background: white;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.btn-google-connect:hover {
+  border-color: #4285F4;
+  background: #f8fafc;
+  box-shadow: 0 4px 12px rgba(66, 133, 244, 0.15);
+  transform: translateY(-2px);
+}
+
+.btn-google-connect svg {
+  flex-shrink: 0;
+}
+
+/* Asaas Setup Card */
+.asaas-setup-card {
+  max-width: 500px;
+  margin: 40px auto;
+  padding: 48px;
+  background: white;
+  border-radius: 20px;
+  text-align: center;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+  border: 1px solid #e2e8f0;
+}
+
+.asaas-setup-card .setup-icon {
+  width: 80px;
+  height: 80px;
+  background: rgba(0, 200, 83, 0.1);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 24px;
+}
+
+.asaas-setup-card h3 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+}
+
+.asaas-setup-card p {
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.asaas-setup-card .setup-hint {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.asaas-setup-card .setup-steps {
+  margin-top: 32px;
+  padding: 24px;
+  background: #f8fafc;
+  border-radius: 12px;
+  text-align: left;
+}
+
+.asaas-setup-card .setup-steps h4 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 12px;
+  color: var(--text-primary);
+}
+
+.asaas-setup-card .setup-steps ol {
+  padding-left: 20px;
+  margin: 0;
+}
+
+.asaas-setup-card .setup-steps li {
+  padding: 6px 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.asaas-setup-card .setup-steps strong {
+  color: var(--text-primary);
+}
+

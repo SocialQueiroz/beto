@@ -101,12 +101,14 @@ async function loadData() {
     
     campaigns = campaignsData || [];
     
-    // Carregar leads
+    // Carregar leads (filtrados por empresa)
     const { data: leadsData } = await supabase
       .from('leads_pipeline')
-      .select('*');
+      .select('*')
+      .eq('company_id', user?.company?.id);
     
     allLeads = leadsData || [];
+
     
     // Atualizar stats
     updateStats();

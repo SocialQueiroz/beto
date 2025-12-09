@@ -38,6 +38,32 @@ export const CONFIG = {
   // Jina AI - Ler conteúdo de páginas web
   jina: {
     baseUrl: 'https://r.jina.ai'
+  },
+  
+  // Google OAuth - Login com Google + Calendar + Gmail + Drive
+  google: {
+    clientId: '768362122414-3qrh3d1h3i8pf4hcorvhvgjl8lp2jef5.apps.googleusercontent.com',
+    clientSecret: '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',
+
+    // Detecta automaticamente se está em localhost ou produção
+    get redirectUri() {
+      const origin = typeof window !== 'undefined' ? window.location.origin : 'https://beto.mtc.center';
+      return `${origin}/auth/google/callback`;
+    },
+    scopes: [
+      'https://www.googleapis.com/auth/userinfo.email',
+      'https://www.googleapis.com/auth/userinfo.profile',
+      'https://www.googleapis.com/auth/calendar',
+      'https://www.googleapis.com/auth/gmail.send',
+      'https://www.googleapis.com/auth/drive.file'
+    ]
+  },
+
+  
+  // Stripe - Pagamentos de Assinatura
+  stripe: {
+    publicKey: 'pk_test_51S3474GhRxEKAVqOc0crPyEAc350J9EgGGXAnhXmM6wpXCUetXbled26tGOvXUSf0pKssR6GREGL8LcaOi0g9QLM00rpf2OLW5',
+    secretKey: 'sk_test_51S3474GhRxEKAVqOuDjhGLnak0Q6Bqe8qA7eYty3SUKGAzcRMNzKwhNci6visiJtmym5cse8B3xTdP8pFZG5h3DG002xvvkCyd'
   }
 };
 
