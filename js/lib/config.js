@@ -64,6 +64,14 @@ export const CONFIG = {
   stripe: {
     publicKey: 'pk_test_51S3474GhRxEKAVqOc0crPyEAc350J9EgGGXAnhXmM6wpXCUetXbled26tGOvXUSf0pKssR6GREGL8LcaOi0g9QLM00rpf2OLW5',
     secretKey: 'sk_test_51S3474GhRxEKAVqOuDjhGLnak0Q6Bqe8qA7eYty3SUKGAzcRMNzKwhNci6visiJtmym5cse8B3xTdP8pFZG5h3DG002xvvkCyd'
+  },
+
+  // Apify - Prospecção de Leads (Google Maps Email Extractor)
+  apify: {
+    apiKey: 'apify_api_n2Mz5vMGMtfqkArMbkuk3svPWUfyUo358kQu',
+    baseUrl: 'https://api.apify.com/v2',
+    actorId: 'compass/google-maps-email-extractor' // Google Maps Email Extractor
   }
 };
+
 

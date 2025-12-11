@@ -223,18 +223,19 @@ export const CompanyService = {
     const companyId = await this.getCurrentCompanyId();
     if (!companyId) return { leads: 0, users: 0, pipelines: 0 };
     
-    const [leadsResult, usersResult, pipelinesResult] = await Promise.all([
+    const [leadsResult, usersResult, pipelinesResult] = await Promise.allSettled([
       supabase.from('leads_pipeline').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
       supabase.from('team_members').select('id', { count: 'exact', head: true }).eq('company_id', companyId),
       supabase.from('pipelines').select('id', { count: 'exact', head: true }).eq('company_id', companyId)
     ]);
     
     return {
-      leads: leadsResult.count || 0,
-      users: usersResult.count || 0,
-      pipelines: pipelinesResult.count || 0
+      leads: leadsResult.status === 'fulfilled' ? (leadsResult.value?.count || 0) : 0,
+      users: usersResult.status === 'fulfilled' ? (usersResult.value?.count || 0) : 0,
+      pipelines: pipelinesResult.status === 'fulfilled' ? (pipelinesResult.value?.count || 0) : 0
     };
   }
+
 };
 
 // Expor globalmente

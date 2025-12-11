@@ -1,0 +1,7 @@
+Qualidade dos Leads,Taxa Resposta,Taxa Conversão,Reuniões (1000 leads),Vendas,MRR,Recomendação,Viabilidade
+Lixo (lista comprada),5-10%,0.5-1%,5-10,2-4,R$ 5000-10000,❌ Não usar,Inviável
+Baixa (tráfego frio),15-25%,1-1.5%,10-15,4-6,R$ 10000-15000,🟡 Marginal,Baixa
+Média (inbound básico),30-40%,1.5-2.5%,15-25,6-10,R$ 15000-25000,🟢 Viável,Média
+Boa (inbound qualificado),50-60%,2.5-3.5%,25-35,10-14,R$ 25000-35000,✅ Recomendado,Alta
+Excelente (hand-raised),70-80%,4-5%,40-50,16-20,R$ 40000-50000,⭐ Ideal,Muito Alta
+Perfeita (referência),85-95%,6-8%,60-80,24-32,R$ 60000-80000,💎 Raro,Excepcional

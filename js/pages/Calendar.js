@@ -1,8 +1,10 @@
 import { supabase } from '../lib/supabase.js';
+import { AuthService } from '../services/AuthService.js';
 
 let currentDate = new Date();
 let allMeetings = [];
 let allLeads = [];
+let currentScope = 'all'; // all, individual, team, sector
 
 export async function renderCalendar() {
   const container = document.getElementById('page-container');
@@ -12,17 +14,53 @@ export async function renderCalendar() {
       <div class="page-header">
         <div class="page-title-wrapper">
           <h2 class="page-title">
-            <i data-lucide="check-square"></i>
-            Tarefas Operacionais
+            <i data-lucide="calendar"></i>
+            Calendário
           </h2>
           <p class="page-subtitle">Gerencie sua agenda e compromissos</p>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" id="new-meeting-btn">
+          <button class="btn-action btn-primary-soft" id="new-meeting-btn">
             <i data-lucide="plus"></i>
-            Nova Tarefa
+            Novo Evento
           </button>
         </div>
+      </div>
+      
+      <!-- Legenda de Cores -->
+      <div class="calendar-legend">
+        <div class="legend-item" data-scope="individual">
+          <span class="legend-dot green"></span>
+          <span>Pessoal</span>
+        </div>
+        <div class="legend-item" data-scope="team">
+          <span class="legend-dot blue"></span>
+          <span>Equipe</span>
+        </div>
+        <div class="legend-item" data-scope="sector">
+          <span class="legend-dot pink"></span>
+          <span>Setor</span>
+        </div>
+      </div>
+      
+      <!-- Filtros de Visão -->
+      <div class="calendar-filters">
+        <button class="filter-btn active" data-scope="all">
+          <i data-lucide="eye"></i>
+          Todos
+        </button>
+        <button class="filter-btn" data-scope="individual">
+          <i data-lucide="user"></i>
+          Meus
+        </button>
+        <button class="filter-btn" data-scope="team">
+          <i data-lucide="users"></i>
+          Equipe
+        </button>
+        <button class="filter-btn" data-scope="sector">
+          <i data-lucide="building-2"></i>
+          Setor
+        </button>
       </div>
 
       <div class="calendar-layout">
@@ -42,54 +80,70 @@ export async function renderCalendar() {
 
         <!-- Sidebar: Upcoming Meetings -->
         <div class="meetings-sidebar glass-card">
-          <h3 class="sidebar-title">Próximas Reuniões</h3>
+          <h3 class="sidebar-title">Próximos Eventos</h3>
           <div id="upcoming-meetings"></div>
         </div>
       </div>
     </div>
 
     <!-- Modal: New Meeting -->
-    <div id="meeting-modal" class="modal" style="display: none;">
-      <div class="modal-content glass-card">
+    <div id="meeting-modal" class="modal-overlay" style="display: none;">
+      <div class="modal-container modal-md">
         <div class="modal-header">
-          <h3>Nova Reunião</h3>
-          <button class="modal-close" id="close-modal">
+          <h3><i data-lucide="calendar-plus"></i> Novo Evento</h3>
+          <button class="modal-close-btn" id="close-modal">
             <i data-lucide="x"></i>
           </button>
         </div>
-        <form id="meeting-form">
-          <div class="form-group">
-            <label>Lead</label>
-            <select id="meeting-lead" required>
-              <option value="">Selecione um lead...</option>
-            </select>
+        <form id="meeting-form" class="modal-content">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Título *</label>
+              <input type="text" id="meeting-title" class="form-input" required>
+            </div>
+            <div class="form-group">
+              <label>Escopo</label>
+              <select id="meeting-scope" class="form-input">
+                <option value="individual">🟢 Pessoal</option>
+                <option value="team">🔵 Equipe</option>
+                <option value="sector">🩷 Setor</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Lead (opcional)</label>
+              <select id="meeting-lead" class="form-input">
+                <option value="">Nenhum</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Tipo</label>
+              <select id="meeting-type" class="form-input">
+                <option value="meeting">Reunião</option>
+                <option value="reminder">Lembrete</option>
+                <option value="task">Tarefa</option>
+                <option value="call">Ligação</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Data *</label>
+              <input type="date" id="meeting-date" class="form-input" required>
+            </div>
+            <div class="form-group">
+              <label>Horário *</label>
+              <input type="time" id="meeting-time" class="form-input" required>
+            </div>
           </div>
           <div class="form-group">
-            <label>Data</label>
-            <input type="date" id="meeting-date" required>
-          </div>
-          <div class="form-group">
-            <label>Horário</label>
-            <input type="time" id="meeting-time" required>
-          </div>
-          <div class="form-group">
-            <label>Tipo</label>
-            <select id="meeting-type" required>
-              <option value="Reunião">Reunião</option>
-              <option value="Ligação">Ligação</option>
-              <option value="Apresentação">Apresentação</option>
-              <option value="Follow-up">Follow-up</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Observações</label>
-            <textarea id="meeting-notes" rows="3"></textarea>
-          </div>
-          <div class="modal-actions">
-            <button type="button" class="btn btn-secondary" id="cancel-modal">Cancelar</button>
-            <button type="submit" class="btn btn-primary">Criar Reunião</button>
+            <label>Descrição</label>
+            <textarea id="meeting-notes" class="form-input" rows="3"></textarea>
           </div>
         </form>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancel-modal">Cancelar</button>
+          <button type="submit" form="meeting-form" class="btn btn-primary">
+            <i data-lucide="check"></i> Criar Evento
+          </button>
+        </div>
       </div>
     </div>
   `;
@@ -100,6 +154,7 @@ export async function renderCalendar() {
   initEventListeners();
   lucide.createIcons();
 }
+
 
 async function loadData() {
   try {
@@ -269,15 +324,28 @@ function initEventListeners() {
 
 function openModal() {
   const modal = document.getElementById('meeting-modal');
-  modal.style.display = 'flex';
-  lucide.createIcons();
+  if (modal) {
+    modal.style.display = 'flex';
+    lucide.createIcons();
+    
+    // Fechar ao clicar fora
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        closeModal();
+      }
+    });
+  }
 }
 
 function closeModal() {
   const modal = document.getElementById('meeting-modal');
-  modal.style.display = 'none';
-  document.getElementById('meeting-form').reset();
+  if (modal) {
+    modal.style.display = 'none';
+    const form = document.getElementById('meeting-form');
+    if (form) form.reset();
+  }
 }
+
 
 async function createMeeting() {
   const leadId = document.getElementById('meeting-lead').value;

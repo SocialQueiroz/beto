@@ -26,24 +26,31 @@ export async function renderLeadsList() {
           <p class="page-subtitle">Gerencie e acompanhe seus leads em tempo real</p>
         </div>
         <div class="page-actions">
-          <div class="search-box">
+          <div class="search-box-modern">
             <i class="search-icon" data-lucide="search"></i>
             <input 
               type="text" 
-              class="search-input" 
-              placeholder="Buscar leads..."
+              class="search-input-modern" 
+              placeholder="Buscar por nome, empresa ou telefone..."
               id="search-input"
             />
           </div>
-          <button class="btn btn-secondary" id="analyze-all-btn">
-            <i data-lucide="brain"></i>
-            Analisar Todos
-          </button>
-          <button class="btn btn-primary" id="import-btn">
-            <i data-lucide="upload"></i>
-            Importar CSV
-          </button>
+          <div class="action-buttons">
+            <button class="btn-action btn-outline" id="new-lead-btn">
+              <i data-lucide="plus"></i>
+              Novo Lead
+            </button>
+            <button class="btn-action btn-outline" id="prospect-btn">
+              <i data-lucide="compass"></i>
+              Prospectar
+            </button>
+            <button class="btn-action btn-primary-soft" id="analyze-all-btn">
+              <i data-lucide="zap"></i>
+              Analisar
+            </button>
+          </div>
         </div>
+
 
       </div>
 
@@ -1059,4 +1066,531 @@ function openEditModal(leadId) {
       alert('❌ Erro ao atualizar lead');
     }
   });
+}
+
+// ========== CRIAR NOVO LEAD ==========
+
+// Modal de criação de novo lead
+function openNewLeadModal() {
+  const modalHTML = `
+    <div class="modal-overlay" id="new-lead-modal">
+      <div class="modal-content modal-lg">
+        <div class="modal-header">
+          <h3><i data-lucide="user-plus"></i> Novo Lead</h3>
+          <button class="modal-close" onclick="document.getElementById('new-lead-modal').remove()">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        
+        <form id="new-lead-form" class="modal-body">
+          <div class="form-grid">
+            <!-- Informações Básicas -->
+            <div class="form-section">
+              <h4><i data-lucide="user"></i> Informações Básicas</h4>
+              
+              <div class="form-group">
+                <label>Nome Completo *</label>
+                <input type="text" name="name" class="form-input" placeholder="Ex: João Silva" required />
+              </div>
+              
+              <div class="form-group">
+                <label>Email</label>
+                <input type="email" name="email" class="form-input" placeholder="joao@empresa.com" />
+              </div>
+              
+              <div class="form-group">
+                <label>Telefone *</label>
+                <input type="tel" name="phone" class="form-input" placeholder="(11) 98765-4321" required />
+              </div>
+            </div>
+            
+            <!-- Informações da Empresa -->
+            <div class="form-section">
+              <h4><i data-lucide="building"></i> Empresa</h4>
+              
+              <div class="form-group">
+                <label>Nome da Empresa</label>
+                <input type="text" name="company" class="form-input" placeholder="Ex: Tech Solutions" />
+              </div>
+              
+              <div class="form-group">
+                <label>Cargo</label>
+                <input type="text" name="position" class="form-input" placeholder="Ex: Gerente de Vendas" />
+              </div>
+              
+              <div class="form-group">
+                <label>Website</label>
+                <input type="url" name="website" class="form-input" placeholder="https://empresa.com" />
+              </div>
+            </div>
+            
+            <!-- Detalhes do Lead -->
+            <div class="form-section full-width">
+              <h4><i data-lucide="bar-chart"></i> Detalhes</h4>
+              
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Status</label>
+                  <select name="status" class="form-input">
+                    <option value="NÃO CONTATADO">Não Contatado</option>
+                    <option value="CONTATADO">Contatado</option>
+                    <option value="EM NEGOCIAÇÃO">Em Negociação</option>
+                    <option value="Fechado">Fechado</option>
+                  </select>
+                </div>
+                
+                <div class="form-group">
+                  <label>Origem</label>
+                  <select name="origin" class="form-input">
+                    <option value="WEBSITE">Website</option>
+                    <option value="INDICAÇÃO">Indicação</option>
+                    <option value="REDE SOCIAL">Rede Social</option>
+                    <option value="EVENTO">Evento</option>
+                    <option value="COLD CALL">Cold Call</option>
+                    <option value="OUTRO">Outro</option>
+                  </select>
+                </div>
+              </div>
+              
+              <div class="form-group">
+                <label>Notas</label>
+                <textarea 
+                  name="notes" 
+                  class="form-input" 
+                  rows="3" 
+                  placeholder="Adicione observações sobre o lead..."
+                ></textarea>
+              </div>
+            </div>
+          </div>
+        </form>
+        
+        <div class="modal-footer">
+          <button 
+            type="button" 
+            class="btn btn-secondary" 
+            onclick="document.getElementById('new-lead-modal').remove()"
+          >
+            Cancelar
+          </button>
+          <button type="submit" form="new-lead-form" class="btn btn-primary">
+            <i data-lucide="save"></i>
+            Criar Lead
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  document.body.insertAdjacentHTML('beforeend', modalHTML);
+  lucide.createIcons();
+  
+  // Event listener para o formulário
+  document.getElementById('new-lead-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    await createNewLead(new FormData(e.target));
+  });
+}
+
+// Função para criar o lead no banco
+async function createNewLead(formData) {
+  const user = AuthService.getCurrentUser();
+  const companyId = user?.company?.id;
+  
+  if (!companyId) {
+    alert('❌ Erro: Empresa não encontrada');
+    return;
+  }
+  
+  const leadData = {
+    company_id: companyId,
+    name: formData.get('name'),
+    email: formData.get('email') || null,
+    phone: formData.get('phone'),
+    company: formData.get('company') || null,
+    position: formData.get('position') || null,
+    website: formData.get('website') || null,
+    status: formData.get('status'),
+    origin: formData.get('origin'),
+    notes: formData.get('notes') || null,
+    created_by: user.id,
+    temperature: 'COLD', // Padrão inicial
+  };
+  
+  try {
+    const { data, error} = await supabase
+      .from('leads_pipeline')
+      .insert([leadData])
+      .select()
+      .single();
+    
+    if (error) throw error;
+    
+    alert('✅ Lead criado com sucesso!');
+    document.getElementById('new-lead-modal').remove();
+    await loadLeads();
+  } catch (error) {
+    console.error('Error creating lead:', error);
+    alert('❌ Erro ao criar lead: ' + error.message);
+  }
+}
+
+// Adicionar event listener ao botão "Novo Lead"
+document.addEventListener('click', (e) => {
+  if (e.target.closest('#new-lead-btn')) {
+    openNewLeadModal();
+  }
+  
+  if (e.target.closest('#prospect-btn')) {
+    openProspectModal();
+  }
+  
+  if (e.target.closest('#import-btn')) {
+    openImportCSVModal();
+  }
+});
+
+// ========== PROSPECTAR LEADS (APIFY) ==========
+
+function openProspectModal() {
+  const modalHTML = `
+    <div class="modal-overlay" id="prospect-modal">
+      <div class="modal-content modal-md">
+        <div class="modal-header">
+          <h3><i data-lucide="search"></i> Prospectar Leads</h3>
+          <button class="modal-close" onclick="document.getElementById('prospect-modal').remove()">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        
+        <form id="prospect-form" class="modal-body">
+          <div class="prospect-info">
+            <i data-lucide="info"></i>
+            <p>Busque leads qualificados no Google Maps por nicho, região e categoria.</p>
+          </div>
+          
+          <div class="form-group">
+            <label>Termo de Busca *</label>
+            <input 
+              type="text" 
+              name="query" 
+              class="form-input" 
+              placeholder="Ex: restaurantes em São Paulo"
+              required 
+            />
+            <small>Exemplos: "academias em Curitiba", "dentistas no Rio"</small>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label>Quantidade Máxima</label>
+              <select name="maxResults" class="form-input">
+                <option value="10">10 leads</option>
+                <option value="20" selected>20 leads</option>
+                <option value="50">50 leads</option>
+                <option value="100">100 leads</option>
+              </select>
+            </div>
+            
+            <div class="form-group">
+              <label>Idioma</label>
+              <select name="language" class="form-input">
+                <option value="pt" selected>Português</option>
+                <option value="en">English</option>
+                <option value="es">Español</option>
+              </select>
+            </div>
+          </div>
+        </form>
+        
+        <div class="modal-footer">
+          <button 
+            type="button" 
+            class="btn btn-secondary" 
+            onclick="document.getElementById('prospect-modal').remove()"
+          >
+            Cancelar
+          </button>
+          <button type="submit" form="prospect-form" class="btn btn-purple">
+            <i data-lucide="rocket"></i>
+            Iniciar Prospecção
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  document.body.insertAdjacentHTML('beforeend', modalHTML);
+  lucide.createIcons();
+  
+  document.getElementById('prospect-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    await startProspecting({
+      query: formData.get('query'),
+      maxResults: parseInt(formData.get('maxResults')),
+      language: formData.get('language')
+    });
+  });
+}
+
+async function startProspecting(params) {
+  // Fechar modal de configuração
+  document.getElementById('prospect-modal').remove();
+  
+  // Abrir modal de progresso
+  showProspectProgress();
+  
+  // Importar serviço
+  const { ApifyService } = await import('../services/ApifyService.js');
+  
+  try {
+    const leads = await ApifyService.prospectLeads(params, (progress) => {
+      updateProspectProgress(progress);
+    });
+    
+    // Importar leads encontrados
+    await importProspectedLeads(leads);
+    
+  } catch (error) {
+    console.error('Erro na prospecção:', error);
+    updateProspectProgress({ 
+      stage: 'error', 
+      message: 'Erro: ' + error.message 
+    });
+  }
+}
+
+function showProspectProgress() {
+  const progressHTML = `
+    <div class="modal-overlay" id="prospect-progress-modal">
+      <div class="modal-content modal-sm">
+        <div class="modal-header">
+          <h3><i data-lucide="loader"></i> Prospectando...</h3>
+        </div>
+        
+        <div class="modal-body">
+          <div class="progress-container">
+            <div class="progress-spinner">
+              <div class="spinner"></div>
+            </div>
+            <p id="progress-message">Iniciando prospecção...</p>
+            <p id="progress-count" class="progress-count">0 leads encontrados</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  document.body.insertAdjacentHTML('beforeend', progressHTML);
+  lucide.createIcons();
+}
+
+function updateProspectProgress(progress) {
+  const messageEl = document.getElementById('progress-message');
+  const countEl = document.getElementById('progress-count');
+  
+  if (!messageEl) return;
+  
+  messageEl.textContent = progress.message;
+  
+  if (progress.count !== undefined) {
+    countEl.textContent = `${progress.count} leads encontrados`;
+  }
+  
+  if (progress.stage === 'error') {
+    messageEl.style.color = '#ef4444';
+    setTimeout(() => {
+      document.getElementById('prospect-progress-modal')?.remove();
+    }, 3000);
+  }
+  
+  if (progress.stage === 'completed') {
+    // Será fechado após importação
+  }
+}
+
+async function importProspectedLeads(leads) {
+  const user = AuthService.getCurrentUser();
+  const companyId = user?.company?.id;
+  
+  if (!companyId || leads.length === 0) {
+    document.getElementById('prospect-progress-modal')?.remove();
+    alert('Nenhum lead encontrado.');
+    return;
+  }
+  
+  updateProspectProgress({ 
+    stage: 'importing', 
+    message: `Importando ${leads.length} leads...` 
+  });
+  
+  const leadsToImport = leads.map(lead => ({
+    ...lead,
+    company_id: companyId,
+    status: 'NÃO CONTATADO',
+    temperature: 'COLD',
+    created_by: user.id
+  }));
+  
+  try {
+    const { data, error } = await supabase
+      .from('leads_pipeline')
+      .insert(leadsToImport)
+      .select();
+    
+    if (error) throw error;
+    
+    document.getElementById('prospect-progress-modal')?.remove();
+    alert(`✅ ${data.length} leads importados com sucesso!`);
+    await loadLeads();
+    
+  } catch (error) {
+    console.error('Erro ao importar leads:', error);
+    document.getElementById('prospect-progress-modal')?.remove();
+    alert('❌ Erro ao importar leads: ' + error.message);
+  }
+}
+
+// ========== IMPORTAR CSV ==========
+
+function openImportCSVModal() {
+  const modalHTML = `
+    <div class="modal-overlay" id="import-csv-modal">
+      <div class="modal-content modal-sm">
+        <div class="modal-header">
+          <h3><i data-lucide="upload"></i> Importar CSV</h3>
+          <button class="modal-close" onclick="document.getElementById('import-csv-modal').remove()">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        
+        <div class="modal-body">
+          <div class="prospect-info">
+            <i data-lucide="info"></i>
+            <p>O arquivo deve ter as colunas: nome, email, telefone, empresa</p>
+          </div>
+          
+          <div class="file-upload-area" id="file-upload-area">
+            <i data-lucide="upload-cloud"></i>
+            <p>Arraste o arquivo CSV aqui</p>
+            <span>ou</span>
+            <input 
+              type="file" 
+              id="csv-file-input" 
+              accept=".csv"
+              style="display: none"
+            />
+            <button class="btn-outline btn-action" onclick="document.getElementById('csv-file-input').click()">
+              Selecionar Arquivo
+            </button>
+          </div>
+        </div>
+        
+        <div class="modal-footer">
+          <button 
+            type="button" 
+            class="btn btn-secondary" 
+            onclick="document.getElementById('import-csv-modal').remove()"
+          >
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  document.body.insertAdjacentHTML('beforeend', modalHTML);
+  lucide.createIcons();
+  
+  // Event listener para o input de arquivo
+  document.getElementById('csv-file-input').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      await processCSVFile(file);
+    }
+  });
+}
+
+async function processCSVFile(file) {
+  const reader = new FileReader();
+  
+  reader.onload = async (e) => {
+    const text = e.target.result;
+    const leads = parseCSV(text);
+    
+    if (leads.length === 0) {
+      alert('❌ Nenhum lead encontrado no arquivo');
+      return;
+    }
+    
+    document.getElementById('import-csv-modal').remove();
+    await importCSVLeads(leads);
+  };
+  
+  reader.readAsText(file);
+}
+
+function parseCSV(text) {
+  const lines = text.split('\n');
+  const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+  
+  const leads = [];
+  
+  for (let i = 1; i < lines.length; i++) {
+    if (!lines[i].trim()) continue;
+    
+    const values = lines[i].split(',');
+    const lead = {};
+    
+    headers.forEach((header, index) => {
+      lead[header] = values[index]?.trim() || null;
+    });
+    
+    if (lead.nome || lead.name) {
+      leads.push({
+        name: lead.nome || lead.name,
+        email: lead.email,
+        phone: lead.telefone || lead.phone,
+        company: lead.empresa || lead.company,
+        origin: 'CSV',
+        status: 'NÃO CONTATADO',
+        temperature: 'COLD'
+      });
+    }
+  }
+  
+  return leads;
+}
+
+async function importCSVLeads(leads) {
+  const user = AuthService.getCurrentUser();
+  const companyId = user?.company?.id;
+  
+  if (!companyId) {
+    alert('❌ Erro: Empresa não encontrada');
+    return;
+  }
+  
+  const leadsToImport = leads.map(lead => ({
+    ...lead,
+    company_id: companyId,
+    created_by: user.id
+  }));
+  
+  try {
+    const { data, error } = await supabase
+      .from('leads_pipeline')
+      .insert(leadsToImport)
+      .select();
+    
+    if (error) throw error;
+    
+    alert(`✅ ${data.length} leads importados com sucesso!`);
+    await loadLeads();
+    
+  } catch (error) {
+    console.error('Erro ao importar CSV:', error);
+    alert('❌ Erro ao importar: ' + error.message);
+  }
 }

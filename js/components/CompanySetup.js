@@ -23,30 +23,57 @@ export async function checkNeedsCompanySetup() {
   const user = AuthService.getCurrentUser();
   if (!user?.company?.id) return false;
   
-  // Verificar se empresa já foi configurada
-  const { data: company } = await supabase
-    .from('companies')
-    .select('setup_completed, settings')
-    .eq('id', user.company.id)
-    .single();
-  
-  return company && !company.setup_completed;
+  try {
+    // Verificar se empresa já foi configurada
+    const { data, error } = await supabase
+      .from('companies')
+      .select('setup_completed, settings')
+      .eq('id', user.company.id)
+      .limit(1);
+    
+    if (error) {
+      console.log('Erro ao verificar setup da empresa:', error.message);
+      return false;
+    }
+    
+    const company = data?.[0];
+    return company && !company.setup_completed;
+  } catch (err) {
+    console.log('Erro em checkNeedsCompanySetup:', err);
+    return false;
+  }
 }
+
+
 
 // Verifica primeiro login (precisa trocar senha)
 export async function checkFirstLogin() {
   const user = AuthService.getCurrentUser();
   if (!user) return false;
   
-  // Verificar se é o primeiro login
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('first_login, password_changed')
-    .eq('id', user.id)
-    .single();
-  
-  return profile?.first_login && !profile?.password_changed;
+  try {
+    // Verificar se é o primeiro login
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('first_login, password_changed')
+      .eq('id', user.id)
+      .limit(1);
+    
+    // Se a tabela não existir ou der erro, retornar false
+    if (error) {
+      console.log('Tabela profiles não existe ou erro:', error.message);
+      return false;
+    }
+    
+    const profile = data?.[0];
+    return profile?.first_login && !profile?.password_changed;
+  } catch (err) {
+    console.log('Erro ao verificar primeiro login:', err);
+    return false;
+  }
 }
+
+
 
 // Mostra modal de troca de senha
 export function showPasswordChangeModal(callback) {

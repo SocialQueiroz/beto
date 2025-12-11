@@ -9,6 +9,7 @@ import { CONFIG } from '../lib/config.js';
 import { AuthService } from '../services/AuthService.js';
 import { BetoScoreService } from '../services/BetoScoreService.js';
 import { BetoAlertsService } from '../services/BetoAlertsService.js';
+import { BetoMemoryService } from '../services/BetoMemoryService.js';
 
 let conversationHistory = [];
 let allLeads = [];
@@ -273,8 +274,60 @@ const BETO_TOOLS = [
   {
     type: "function",
     function: {
+      name: "create_lead",
+      description: "Cria um novo lead no CRM. Use quando o usuário pedir para adicionar alguém como lead. Extraia o máximo de informações possível do contexto.",
+      parameters: {
+        type: "object",
+        properties: {
+          name: { type: "string", description: "Nome completo do lead" },
+          email: { type: "string", description: "Email do lead (se mencionado)" },
+          phone: { type: "string", description: "Telefone do lead (se mencionado)" },
+          company: { type: "string", description: "Nome da empresa do lead (se mencionado)" },
+          position: { type: "string", description: "Cargo do lead (se mencionado)" },
+          notes: { type: "string", description: "Notas sobre o lead, contexto de como conheceu, etc" },
+          origin: { 
+            type: "string", 
+            enum: ["EMAIL", "WHATSAPP", "INDICAÇÃO", "REDE SOCIAL", "EVENTO", "WEBSITE", "OUTRO"],
+            description: "Origem do lead"
+          }
+        },
+        required: ["name"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
       name: "get_meetings_today",
       description: "Retorna reuniões/follow-ups agendados para hoje",
+      parameters: { type: "object", properties: {}, required: [] }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "save_memory",
+      description: "Salva uma memória ou preferência no banco. Use quando o usuário pedir para lembrar algo, criar uma tarefa automática, ou definir preferências. Exemplo: 'Beto, toda vez que receber email com anexo, contabilize pra mim'",
+      parameters: {
+        type: "object",
+        properties: {
+          type: { 
+            type: "string", 
+            enum: ["user_preference", "task_memory", "general"],
+            description: "Tipo de memória"
+          },
+          title: { type: "string", description: "Título curto da memória" },
+          content: { type: "string", description: "Descrição detalhada do que lembrar/fazer" }
+        },
+        required: ["type", "content"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "get_memories",
+      description: "Retorna todas as memórias e preferências salvas",
       parameters: { type: "object", properties: {}, required: [] }
     }
   },
@@ -419,6 +472,31 @@ async function executeTool(name, args) {
     case 'dispatch_top15':
       return await BetoAlertsService.executeTop15Dispatch();
       
+    case 'create_lead':
+      return await createLeadTool(args);
+      
+    case 'save_memory':
+      const saved = await BetoMemoryService.saveNote({
+        type: args.type,
+        title: args.title,
+        content: args.content
+      });
+      return saved 
+        ? { sucesso: true, mensagem: `✅ Anotado! Vou lembrar: "${args.title || args.content}"` }
+        : { error: 'Erro ao salvar memória' };
+      
+    case 'get_memories':
+      const memories = await BetoMemoryService.getAllNotes();
+      return {
+        total: memories.length,
+        memorias: memories.map(m => ({
+          tipo: m.note_type,
+          titulo: m.title,
+          conteudo: m.content,
+          criado_em: m.created_at
+        }))
+      };
+      
     case 'get_top15_leads':
       const top15 = await BetoAlertsService.getTop15ForDispatch();
       return {
@@ -431,6 +509,7 @@ async function executeTool(name, args) {
           telefone: l.phone
         }))
       };
+
       
     default:
       return { error: `Ferramenta ${name} não encontrada` };
@@ -678,6 +757,76 @@ async function createReminder(title, daysFromNow, leadId) {
     };
   } catch (error) {
     return { error: 'Erro ao criar lembrete: ' + error.message };
+  }
+}
+
+// Criar novo lead
+async function createLeadTool(args) {
+  const user = AuthService.getCurrentUser();
+  const companyId = user?.company?.id;
+  
+  if (!companyId) {
+    return { error: 'Empresa não encontrada' };
+  }
+  
+  // Validar dados obrigatórios
+  if (!args.name) {
+    return { error: 'Nome do lead é obrigatório' };
+  }
+  
+  const leadData = {
+    company_id: companyId,
+    name: args.name,
+    email: args.email || null,
+    phone: args.phone || null,
+    company: args.company || null,
+    position: args.position || null,
+    notes: args.notes || null,
+    origin: args.origin || 'OUTRO',
+    status: 'NÃO CONTATADO',
+    temperature: 'COLD',
+    created_by: user.id
+  };
+  
+  try {
+    const { data, error } = await supabase
+      .from('leads_pipeline')
+      .insert([leadData])
+      .select()
+      .single();
+    
+    if (error) throw error;
+    
+    // Atualizar lista de leads se estiver na página de leads
+    if (typeof loadLeads === 'function') {
+      await loadLeads();
+    }
+    
+    // Verificar quais dados estão faltando
+    const missingData = [];
+    if (!args.phone) missingData.push('telefone');
+    if (!args.email) missingData.push('email');
+    if (!args.company) missingData.push('empresa');
+    if (!args.position) missingData.push('cargo');
+    
+    let responseMsg = `✅ Lead "${args.name}" criado com sucesso!`;
+    
+    if (missingData.length > 0) {
+      responseMsg += `\n\n📋 Você pode me informar: ${missingData.join(', ')}?`;
+    }
+    
+    return {
+      sucesso: true,
+      mensagem: responseMsg,
+      lead_criado: {
+        id: data.mtc_id || data.id,
+        nome: data.name
+      },
+      dados_faltantes: missingData
+    };
+  } catch (error) {
+    console.error('Erro ao criar lead:', error);
+    return { error: 'Erro ao criar lead: ' + error.message };
   }
 }
 
@@ -1016,7 +1165,7 @@ async function processQuestion(question) {
 }
 
 async function callOpenAI(userMessage) {
-  const systemPrompt = buildSystemPrompt();
+  const systemPrompt = await buildSystemPrompt();
   conversationHistory.push({ role: 'user', content: userMessage });
   
   const messages = [
@@ -1091,13 +1240,21 @@ async function callOpenAI(userMessage) {
   }
 }
 
-function buildSystemPrompt() {
+async function buildSystemPrompt() {
   const stats = getLeadsSummary();
   const hasDNA = currentUser?.company?.dna?.interview_completed_at;
   const personality = getBetoPersonality();
   
   // Atualizar estado após cada mensagem
   updateBetoState();
+  
+  // Buscar memórias do banco
+  let memorySummary = '';
+  try {
+    memorySummary = await BetoMemoryService.getMemorySummary();
+  } catch (e) {
+    console.warn('Erro ao carregar memórias:', e);
+  }
   
   return `Você é o BETO, o melhor assistente de vendas do Brasil. Você é simpático, engraçado, útil e direto.
 
@@ -1128,31 +1285,40 @@ SUAS CAPACIDADES:
 - Atualizar status de leads
 - Mostrar estatísticas e métricas
 - Buscar informações de leads
-- VERIFICAR ALERTAS: use get_alerts para analisar a situação atual (leads esfriando, oportunidades quentes, follow-ups pendentes)
-- VER TOP 15: use get_top15_leads para listar os melhores leads não contatados
-- DISPARO TOP 15: use dispatch_top15 para enviar mensagens automáticas pros melhores leads
+- SALVAR MEMÓRIAS: use save_memory quando o usuário pedir para lembrar algo, criar uma regra ou definir preferência
+- VER MEMÓRIAS: use get_memories para ver tudo que foi salvo
+- VERIFICAR ALERTAS: use get_alerts para analisar a situação atual
+- VER TOP 15: use get_top15_leads para listar os melhores leads
+- DISPARO TOP 15: use dispatch_top15 para enviar mensagens automáticas
+- CRIAR LEAD: use create_lead quando pedirem para adicionar alguém como lead
 
 ${!hasDNA ? `
 IMPORTANTE: O Score Match Profile ainda não foi configurado! 
 Converse naturalmente para entender:
 1. O que a empresa vende
-2. Qual o objetivo com os leads (agendar reunião, enviar proposta, venda direta)
+2. Qual o objetivo com os leads
 3. Canal preferido (WhatsApp, email, telefone)
-4. Faixa de ticket (baixo, médio, alto, premium)
+4. Faixa de ticket
 
 Quando tiver essas informações, use save_company_dna para salvar.
 ` : ''}
+${memorySummary}
 
 INSTRUÇÕES ESPECIAIS:
-- Quando o usuário perguntar "o que tá rolando?", "alguma novidade?", "status" -> use get_alerts
-- Quando pedir "top 15", "melhores leads", "leads pra disparar" -> use get_top15_leads
-- Quando pedir "dispara pro top 15", "manda mensagem pros melhores" -> use dispatch_top15 (peça confirmação antes!)
-- Quando pedir para enviar mensagem no WhatsApp -> use send_whatsapp_message
+- Quando o usuário pedir para você LEMBRAR algo, criar uma REGRA ou PREFERÊNCIA -> use save_memory
+- Exemplos de pedidos para salvar: "Beto, toda vez que eu receber email com anexo, contabilize", "Beto, me lembra que o cliente X prefere contato por WhatsApp"
+- Quando pedir "o que você lembra?", "suas memórias" -> use get_memories
+- Quando pedir "status", "novidades" -> use get_alerts
+- Quando pedir "top 15", "melhores leads" -> use get_top15_leads
+- Quando pedir para adicionar alguém como lead -> use create_lead
 - Quando pedir lembrete -> use create_reminder
-- Quando mencionar um lead por ID (tipo #123 ou MTC-123) -> use search_leads ou get_lead_details
+
+ADAPTAÇÃO:
+Use as MEMÓRIAS SALVAS acima para adaptar seu comportamento. Se o usuário configurou preferências, siga-as!
 
 Responda sempre em português brasileiro.`;
 }
+
 
 
 function addMessage(content, role) {

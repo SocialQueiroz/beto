@@ -1,25 +1,31 @@
 import { AuthService } from './services/AuthService.js';
 import { renderLogin } from './pages/Login.js';
-import { renderSidebar } from './components/Sidebar.js?v=31';
-import { renderLeadsList } from './pages/LeadsList.js?v=31';
-import { renderPipeline } from './pages/Pipeline.js?v=31';
-import { renderTasks } from './pages/Tasks.js?v=31';
-import { renderContracts } from './pages/Contracts.js?v=31';
-import { renderFinance } from './pages/Finance.js?v=31';
-import { renderCalendar } from './pages/Calendar.js?v=31';
-import { renderAnalytics } from './pages/Analytics.js?v=31';
-import { renderBeto } from './pages/Beto.js?v=31';
-import { renderSettings } from './pages/Settings.js?v=31';
-import { renderTeam } from './pages/Team.js?v=31';
+import { renderSidebar } from './components/Sidebar.js?v=33';
+import { renderLeadsList } from './pages/LeadsList.js?v=33';
+import { renderPipeline } from './pages/Pipeline.js?v=33';
+import { renderTasks } from './pages/Tasks.js?v=33';
+import { renderContracts } from './pages/Contracts.js?v=33';
+import { renderFinance } from './pages/Finance.js?v=33';
+import { renderCalendar } from './pages/Calendar.js?v=33';
+import { renderAnalytics } from './pages/Analytics.js?v=33';
+import { renderBeto } from './pages/Beto.js?v=33';
+import { renderSettings } from './pages/Settings.js?v=33';
+import { renderTeam } from './pages/Team.js?v=33';
 import { renderIntegrations } from './pages/Integrations.js';
 import { checkImpersonation } from './components/ImpersonationBanner.js';
 import { renderOnboarding, checkNeedsOnboarding } from './pages/Onboarding.js';
 import { renderGoalInterview, needsGoalInterview } from './pages/GoalInterview.js';
 import { renderCampaigns } from './pages/Campaigns.js';
+import { renderCentralPanel } from './pages/CentralPanel.js';
+import { renderClients } from './pages/Clients.js';
+import { renderLeaderPanel } from './pages/LeaderPanel.js';
 
 // Router Configuration (Rotas normais)
 const routes = {
-  '/': renderLeadsList,
+  '/': renderCentralPanel,
+  '/home': renderCentralPanel,
+  '/leads': renderLeadsList,
+  '/clients': renderClients,
   '/pipeline': renderPipeline,
   '/tasks': renderTasks,
   '/contracts': renderContracts,
@@ -31,8 +37,11 @@ const routes = {
   '/settings': renderSettings,
   '/integrations': renderIntegrations,
   '/goal-interview': renderGoalInterview,
-  '/campaigns': renderCampaigns
+  '/campaigns': renderCampaigns,
+  '/leader': renderLeaderPanel  // NOVO: Painel do Líder
 };
+
+
 
 
 

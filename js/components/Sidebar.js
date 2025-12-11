@@ -20,7 +20,9 @@ export async function renderSidebar() {
   const isSuperAdmin = checkIsSuperAdmin();
   
   const navItems = [
-    { path: '/', icon: 'list', label: 'Leads' },
+    { path: '/', icon: 'layout-dashboard', label: 'Início' },
+    { path: '/leads', icon: 'list', label: 'Leads' },
+    { path: '/clients', icon: 'heart-handshake', label: 'Clientes' },
     { path: '/pipeline', icon: 'git-branch', label: 'Pipeline' },
     { path: '/team', icon: 'users', label: 'Equipe' },
     { path: '/tasks', icon: 'check-square', label: 'Tarefas' },
@@ -32,6 +34,12 @@ export async function renderSidebar() {
     { path: '/campaigns', icon: 'rocket', label: 'Campanhas' },
     { path: '/settings', icon: 'settings', label: 'Configurações' }
   ];
+  
+  // Adicionar Painel do Líder apenas para admins
+  if (user?.role === 'admin') {
+    navItems.splice(1, 0, { path: '/leader', icon: 'brain', label: 'Sugestões' });
+  }
+
 
 
 
@@ -55,6 +63,12 @@ export async function renderSidebar() {
   sidebar.innerHTML = `
     <div class="sidebar-header">
       <img src="/src/assets/logo_completa.png" alt="Beto CRM" class="sidebar-logo-img">
+      <div class="sidebar-logo-icon">
+        <img src="/src/assets/beto_icon.png" alt="Beto">
+      </div>
+      <button class="sidebar-toggle" id="sidebar-toggle" title="Recolher menu">
+        <i data-lucide="chevron-left"></i>
+      </button>
     </div>
     
     <nav class="sidebar-nav">
@@ -82,24 +96,42 @@ export async function renderSidebar() {
           }
         </div>
         <div class="user-info">
-          <h4>Bem-vindo</h4>
-          <p class="user-name">${user?.full_name || user?.email || 'Usuário'}</p>
           <span class="user-role">${roleLabels[user?.role] || 'Membro'}</span>
-          <span class="today-date">Hoje é ${today}</span>
+          <p class="user-name">${user?.full_name || user?.email || 'Usuário'}</p>
+        </div>
+        <div class="today-date">
+          <i data-lucide="calendar"></i>
+          <span class="today-label">${today}</span>
         </div>
       </div>
       <button class="btn-logout" onclick="handleLogout()">
         <i data-lucide="log-out"></i>
-        Sair
+        <span>Sair</span>
       </button>
     </div>
 
     <div class="sidebar-footer">v2.0.0</div>
   `;
 
+  // Restaurar estado ANTES de criar ícones
+  if (localStorage.getItem('sidebar_collapsed') === 'true') {
+    sidebar.classList.add('collapsed');
+  }
+  
   // Initialize Lucide icons
   lucide.createIcons();
+  
+  // Toggle sidebar
+  const toggleBtn = document.getElementById('sidebar-toggle');
+  toggleBtn?.addEventListener('click', () => {
+    sidebar.classList.toggle('collapsed');
+    // Salvar preferência
+    localStorage.setItem('sidebar_collapsed', sidebar.classList.contains('collapsed'));
+    // Recriar ícones pois o layout muda
+    lucide.createIcons();
+  });
 }
+
 
 // Função global para logout
 window.handleLogout = async () => {
